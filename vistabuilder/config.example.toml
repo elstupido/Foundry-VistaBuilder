@@ -15,7 +15,7 @@ matter       = ["vitmatte", "marigold"]
 
 [seams]                         # one seat at a time; the rest still inherit
 art_director = "neon"
-reviewer     = "neon"
+sign_off     = "neon"
 upscale      = { provider = "seedvr2", scale = 2 }      # a table carries options for that seat's provider
 table_tuner  = "none"           # "none" switches off a seat that is optional; "code" asks for the built-in path
 

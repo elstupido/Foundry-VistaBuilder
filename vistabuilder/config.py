@@ -70,5 +70,6 @@ class Config:
 
     def table(self):
         """Every seat with its Filled, or its Unfilled, in the order of SEATS. This is what the command
-        `vistabuilder seams` prints, and what the contract's test reads."""
+        `vistabuilder seams` prints, and what the contract's test reads. It also warns, without refusing, when
+        reviewer and art_director are the same provider: a review by the one who drew is worth less."""
         raise NotImplementedError

@@ -39,7 +39,7 @@ SPEC = {
                        'rule': 'verdict is {accept: true or false, why}; meant for whoever fills art_director'},
     'reviewer':       {'in': {'picture': 'picture', 'brief': 'text'},
                        'out': {'review': 'text'},
-                       'rule': 'what is wrong and what to change; not the provider that drew the picture'},
+                       'rule': 'what is wrong and what to change'},
     'prompt_writer':  {'in': {'drawing': 'picture', 'words': 'json'},
                        'out': {'prompt': 'text'},
                        'rule': 'says what the drawing shows and names only what is drawn'},
