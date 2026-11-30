@@ -90,8 +90,11 @@ class Scene:
         first camera's terms (the cutout's cut under its slab). level: the Foundry level this camera's band is for."""
         raise NotImplementedError
 
-    # shapes: every point in feet; plane and cls are names from the lists above; word is what the painter is told
-    def poly(self, plane, cls, points, word=None, at=None, hatch=False, camera=None):
+    # shapes: every point in feet; plane and cls are names from the lists above; word is what the painter is told.
+    # A shape with no camera named is drawn through the camera whose region it falls in.
+    def poly(self, plane, cls, points, word=None, at=None, hatch=False, told=True, camera=None):
+        """told=False keeps the word on the labelled picture and out of the painter's drawing: a word beside a small
+        thing on open ground gets painted as lettering."""
         raise NotImplementedError
 
     def line(self, plane, cls, points, width_ft, word=None, at=None, camera=None):
@@ -103,6 +106,31 @@ class Scene:
 
     def ragged(self, plane, cls, start, end, amp_ft, seed, word=None, camera=None):
         """A leaf edge of unlike clumps between two points, not a ruled line. The same seed draws the same edge."""
+        raise NotImplementedError
+
+    def ellipse(self, plane, cls, centre, rx_ft, ry_ft, word=None, at=None, told=True, camera=None):
+        """A true ellipse (a pool, a mouth seen from above)."""
+        raise NotImplementedError
+
+    def broken(self, plane, cls, points, width_ft, seed, gap=0.72, word=None, camera=None):
+        """A line drawn in unlike dashes (a bedding line in rock). gap: the part of its length left drawn."""
+        raise NotImplementedError
+
+    def tint(self, plane, cls, points, alpha, value_alpha=None, camera=None):
+        """A wash of the class's colour over what is already drawn, alpha 0..1 (murk under water, haze). It
+        changes the colour and value pictures and leaves the plane picture alone. value_alpha: its strength on
+        the value picture when that differs."""
+        raise NotImplementedError
+
+    def turned(self, at, yaw_deg):
+        """A local frame for a thing that does not face the camera (the shrine's temple, turned 30 degrees).
+        at: where its origin stands on the ground, (x, z). Returns a function (u, y, w) -> (x, y, z): u feet
+        along the thing's front, y up, w into it."""
+        raise NotImplementedError
+
+    def part(self, name):
+        """Every shape drawn from here on belongs to the part `name` (the fig, the slab, the water), until the
+        next call. Parts are the things a matte is planned from: describe() lists them."""
         raise NotImplementedError
 
     def word(self, plane, text, at, camera=None):
