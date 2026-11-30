@@ -55,7 +55,7 @@ SPEC = {
                        'rule': 'same size as drawing, nothing resampled; style is for the style only'},
     'paint_windows':  {'in': {'window': 'picture', 'prompt': 'text', 'style?': 'picture'},
                        'out': {'window': 'picture'},
-                       'rule': 'same size as the window sent; the kept half comes back unchanged; carries the chat'},
+                       'rule': 'same aspect as the window sent, at any size; the stage resizes it, finds its scale and shift against the kept half and joins it; carries the chat'},
     'repaint_piece':  {'in': {'canvas': 'picture', 'guide': 'picture', 'references?': 'pictures', 'prompt': 'text'},
                        'out': {'piece': 'picture'},
                        'rule': 'same size as canvas'},
