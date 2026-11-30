@@ -19,6 +19,7 @@ distance: that is how the sky, a canopy or a near bough, which stand on no groun
 The test of the library: the shrine's block-out, rewritten against it, reproduces its picture, and the band in its
 scene file equals the band in the live scene's flags.
 """
+import json, math, os, random
 
 
 # ------------------------------------------------------------------ cameras
@@ -161,10 +162,18 @@ def strip(width_ft, eye_ft, near_ft, below_ft):
 
 class Plane:
     """One layer of the painting, back to front. distance_ft: how far away a shape on this plane sits when it
-    gives no z. walked: tokens walk on it. soft: cut by brightness (smoke, mist), not by an outline."""
+    gives no z. walked: tokens walk on it; then distance_ft is the nearest they walk and far_ft the farthest.
+    soft: cut by brightness (smoke, mist), not by an outline."""
 
-    def __init__(self, name, distance_ft, walked=False, soft=False):
-        raise NotImplementedError
+    def __init__(self, name, distance_ft, walked=False, soft=False, far_ft=None):
+        if walked and (far_ft is None or far_ft <= distance_ft):
+            raise ValueError(f'plane {name}: a walked plane gives far_ft, farther than distance_ft')
+        self.name, self.distance_ft, self.walked, self.soft, self.far_ft = name, float(distance_ft), walked, soft, far_ft
+
+
+INK = (146, 92, 190)             # the painter's line drawing is drawn in this
+FONTS = ('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', '/usr/share/fonts/dejavu/DejaVuSans-Bold.ttf',
+         '/Library/Fonts/Arial Bold.ttf', 'C:/Windows/Fonts/arialbd.ttf')
 
 
 class Scene:
@@ -173,91 +182,327 @@ class Scene:
     plate: the plate's size in pixels (width, height): the painter's limit (4K today). It is the only number in
     pixels a script gives, and no shape or camera takes one.
     classes: {name: (colour (r, g, b), value 0 black .. 255 white)}: the kinds of thing and how light each is.
-    planes: [Plane, ...] back to front. Exactly one is walked, unless levels are given.
-    light: where the light comes from, in feet, and its colour; None for none.
+    planes: [Plane, ...] back to front. Exactly one is walked.
+    light: where the light comes from and its colour, in the script's own words; it goes to the scene file as given.
+    view_aspect: the shape of the window the table looks through, width over height.
     """
 
-    def __init__(self, plate, classes, planes, light=None):
-        raise NotImplementedError
+    def __init__(self, plate, classes, planes, light=None, view_aspect=16 / 9):
+        self.W, self.H = int(plate[0]), int(plate[1])
+        for n, c in classes.items():
+            if not (len(c) == 2 and len(c[0]) == 3 and 0 <= c[1] <= 255):
+                raise ValueError(f'class {n!r}: give ((r, g, b), value 0..255)')
+        self.classes = dict(classes)
+        self.planes = list(planes)
+        names = [p.name for p in self.planes]
+        if len(set(names)) != len(names):
+            raise ValueError('two planes share a name')
+        if sum(1 for p in self.planes if p.walked) != 1:
+            raise ValueError('exactly one plane is walked')
+        self.light, self.view_aspect = light, view_aspect
+        self.cameras, self.shapes, self.figures, self._part = {}, [], [], None
 
     def camera(self, name, camera, region=None, level=None):
-        """Adds a camera. One camera covers the whole plate. A second takes a region of it, given in feet in the
-        first camera's terms (the cutout's cut under its slab). level: the Foundry level this camera's band is for."""
-        raise NotImplementedError
+        """Adds a camera. One camera covers the whole plate. A second camera over a region of the plate, and
+        cameras for Foundry levels (the cutout's cut under its slab), are in the contract and not built yet."""
+        if region is not None or level is not None:
+            raise NotImplementedError('a camera over a region, and levels, are not built yet')
+        if self.cameras:
+            raise NotImplementedError('a second camera is not built yet')
+        self.cameras[name] = camera.bind(self.W, self.H)
+        return self.cameras[name]
 
-    # shapes: every point in feet; plane and cls are names from the lists above; word is what the painter is told.
-    # A shape with no camera named is drawn through the first camera added.
+    # ---- feet to pixels
+    def _cam(self, camera):
+        if not self.cameras:
+            raise ValueError('add a camera before drawing')
+        return self.cameras[camera] if camera else next(iter(self.cameras.values()))
+
+    def _plane(self, plane):
+        for p in self.planes:
+            if p.name == plane:
+                return p
+        raise ValueError(f'no plane {plane!r}; the planes are {[p.name for p in self.planes]}')
+
+    def _cls(self, cls):
+        if cls not in self.classes:
+            raise ValueError(f'no class {cls!r}')
+        return cls
+
+    def _px(self, plane, p, camera):
+        """A point in feet, (x, y, z) or (x, y) at the plane's distance, as ((px, py), z)."""
+        p = tuple(p)
+        if len(p) == 2:
+            p = (p[0], p[1], self._plane(plane).distance_ft)
+        if len(p) != 3:
+            raise ValueError(f'a point is (x, y, z) feet, or (x, y) at its plane\'s distance; got {p!r}')
+        return self._cam(camera).project(*p), p[2]
+
+    def _add(self, plane, cls, kind, pts, word=None, at=None, **more):
+        self._plane(plane)
+        if cls is not None:
+            self._cls(cls)
+        if word and at is None and pts:
+            at = (sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts))
+        self.shapes.append(dict(plane=plane, cls=cls, kind=kind, pts=pts, word=word, at=at, part=self._part, **more))
+
+    # ---- shapes: every point in feet; plane and cls are names from the lists above; word is what the painter is
+    # told. A shape with no camera named is drawn through the first camera added.
     def poly(self, plane, cls, points, word=None, at=None, hatch=False, told=True, camera=None):
         """told=False keeps the word on the labelled picture and out of the painter's drawing: a word beside a small
         thing on open ground gets painted as lettering."""
-        raise NotImplementedError
+        pts = [self._px(plane, p, camera)[0] for p in points]
+        if len(pts) < 3:
+            raise ValueError('a polygon has three points or more')
+        self._add(plane, cls, 'poly', pts, word, self._px(plane, at, camera)[0] if at else None, hatch=hatch, told=told)
+
+    def fill(self, plane, cls, word=None, at=None, camera=None):
+        """The whole plate in one class: the sky behind everything, a far wall. A thing 2000 ft away would need
+        corners thousands of feet apart to cover the plate; this says it outright."""
+        W, H = self.W, self.H
+        self._add(plane, cls, 'poly', [(0, 0), (W, 0), (W, H), (0, H)], word, self._px(plane, at, camera)[0] if at else None, hatch=False, told=True)
 
     def line(self, plane, cls, points, width_ft, word=None, at=None, camera=None):
-        raise NotImplementedError
+        got = [self._px(plane, p, camera) for p in points]
+        z = sum(g[1] for g in got) / len(got)
+        w = max(1, round(width_ft * self._cam(camera).px_per_ft(z)))
+        self._add(plane, cls, 'line', [g[0] for g in got], word, self._px(plane, at, camera)[0] if at else None, width=w, told=True)
 
-    def blob(self, plane, cls, centre, rx_ft, ry_ft, seed, word=None, camera=None):
-        """A lumpy round mass (a crown, a cloud). The same seed draws the same blob."""
-        raise NotImplementedError
+    def blob(self, plane, cls, centre, rx_ft, ry_ft, seed, word=None, camera=None, n=26, amp=0.22):
+        """A lumpy round mass (a crown, a cloud), facing the camera. The same seed draws the same blob."""
+        (cx, cy), z = self._px(plane, centre, camera)
+        k, r = self._cam(camera).px_per_ft(z), random.Random(seed)
+        pts = [(cx + rx_ft * k * (1 + amp * (r.random() * 2 - 1)) * math.cos(2 * math.pi * i / n),
+                cy + ry_ft * k * (1 + amp * (r.random() * 2 - 1)) * math.sin(2 * math.pi * i / n)) for i in range(n)]
+        self._add(plane, cls, 'poly', pts, word, (cx, cy) if word else None, hatch=False, told=True)
 
-    def ragged(self, plane, cls, start, end, amp_ft, seed, word=None, camera=None):
-        """A leaf edge of unlike clumps between two points, not a ruled line. The same seed draws the same edge."""
-        raise NotImplementedError
+    def ragged(self, start, end, amp_ft, seed, steps=12):
+        """A leaf edge of unlike clumps between two points, not a ruled line: returns points in feet to put in a
+        polygon. The same seed gives the same edge. (The contract had this as a shape; an edge alone is not one.)"""
+        if len(start) != len(end):
+            raise ValueError('ragged: start and end are both (x, y) or both (x, y, z)')
+        r, pts, t = random.Random(seed), [], 0.0
+        while t < 1:
+            p = [a + (b - a) * t for a, b in zip(start, end)]
+            p[1] += (r.random() * 2 - 1) * amp_ft * (0.4 + r.random())
+            pts.append(tuple(p))
+            t += (0.4 + 1.6 * r.random()) / steps
+        e = list(end); e[1] += (r.random() * 2 - 1) * amp_ft
+        return pts + [tuple(e)]
 
-    def ellipse(self, plane, cls, centre, rx_ft, ry_ft, word=None, at=None, told=True, camera=None):
-        """A true ellipse (a pool, a mouth seen from above)."""
-        raise NotImplementedError
+    def ellipse(self, plane, cls, centre, rx_ft, ry_ft, word=None, at=None, told=True, camera=None, on_ground=False):
+        """A true ellipse. Facing the camera as given; with on_ground it lies flat (a pool, a well's mouth seen
+        from above): rx_ft along x and ry_ft along z, each point through the camera."""
+        if on_ground:
+            x, y, z = centre
+            pts = [self._px(plane, (x + rx_ft * math.cos(a), y, z + ry_ft * math.sin(a)), camera)[0]
+                   for a in (2 * math.pi * i / 48 for i in range(48))]
+            c = self._px(plane, centre, camera)[0]
+        else:
+            c, z = self._px(plane, centre, camera)
+            k = self._cam(camera).px_per_ft(z)
+            pts = [(c[0] + rx_ft * k * math.cos(2 * math.pi * i / 48), c[1] + ry_ft * k * math.sin(2 * math.pi * i / 48)) for i in range(48)]
+        self._add(plane, cls, 'poly', pts, word, self._px(plane, at, camera)[0] if at else (c if word else None), hatch=False, told=told)
 
     def broken(self, plane, cls, points, width_ft, seed, gap=0.72, word=None, camera=None):
         """A line drawn in unlike dashes (a bedding line in rock). gap: the part of its length left drawn."""
-        raise NotImplementedError
+        got = [self._px(plane, p, camera) for p in points]
+        z = sum(g[1] for g in got) / len(got)
+        k, r = self._cam(camera).px_per_ft(z), random.Random(seed)
+        w, first = max(1, round(width_ft * k)), True
+        for (a, _), (b, _) in zip(got, got[1:]):
+            length, t = math.dist(a, b), 0.0
+            while t < 1 and length > 0:
+                d = min(1 - t, (2 + 6 * r.random()) * k / length)        # dashes of 2 to 8 ft
+                if r.random() < gap:
+                    seg = [(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u) for u in (t, t + d)]
+                    self._add(plane, cls, 'line', seg, word if first else None, width=w, told=True)
+                    first = False
+                t += d
 
     def tint(self, plane, cls, points, alpha, value_alpha=None, camera=None):
         """A wash of the class's colour over what is already drawn, alpha 0..1 (murk under water, haze). It
         changes the colour and value pictures and leaves the plane picture alone. value_alpha: its strength on
         the value picture when that differs."""
-        raise NotImplementedError
+        if not 0 <= alpha <= 1:
+            raise ValueError('tint: alpha is 0..1')
+        self._add(plane, cls, 'tint', [self._px(plane, p, camera)[0] for p in points], alpha=alpha,
+                  value_alpha=alpha if value_alpha is None else value_alpha, told=False)
 
     def turned(self, at, yaw_deg):
         """A local frame for a thing that does not face the camera (the shrine's temple, turned 30 degrees).
         at: where its origin stands on the ground, (x, z). Returns a function (u, y, w) -> (x, y, z): u feet
         along the thing's front, y up, w into it."""
-        raise NotImplementedError
+        c, s, (x0, z0) = math.cos(math.radians(yaw_deg)), math.sin(math.radians(yaw_deg)), at
+        return lambda u, y, w: (x0 + u * c - w * s, y, z0 + u * s + w * c)
 
     def part(self, name):
         """Every shape drawn from here on belongs to the part `name` (the fig, the slab, the water), until the
         next call. Parts are the things a matte is planned from: describe() lists them."""
-        raise NotImplementedError
+        self._part = name
 
     def word(self, plane, text, at, camera=None):
         """A word with no shape of its own."""
-        raise NotImplementedError
+        self._add(plane, None, 'word', [], text, self._px(plane, at, camera)[0], told=True)
 
     def figure(self, at, height_ft=6.0, camera=None):
-        """A standing figure on the labelled picture only: where a token stands and how big it is there."""
-        raise NotImplementedError
+        """A standing figure on the labelled picture only: where a token stands and how big it is there.
+        at: where its feet are, (x, y, z)."""
+        (px, py), z = self._px(next(p.name for p in self.planes if p.walked), at, camera)
+        self.figures.append((px, py, height_ft * self._cam(camera).px_per_ft(z)))
+
+    # ---- what comes out
+    def describe(self):
+        """What falls out of the camera, as one dict. tokens and dimensions take the shape of the module's flags,
+        so the scene builder copies them and nothing is typed twice:
+          tokens      {nearest: {elevation, y, scale}, farthest: {elevation, y, scale}, distancePixels}: the band
+          dimensions  {canvas: {width, height}, view: {width, height}, initial: {x, y}}
+          planes      [{name, distance_ft, elevation, walked, soft}] back to front; elevation is the layer's
+                      Foundry elevation: 0 at the nearest walked row, minus the feet behind it, plus in front
+          things      [{part, planes, classes, soft, box}]: each part as drawn, with its box in plate pixels. This
+                      is what the matte planner seat reads. It is not the matte spec: that seat writes it.
+          cameras     each camera as it was given, so a later stage can project a point the same way
+          plate, light  as given
+        The module's lighting block (rooms and render cameras) is for a vista rendered from 3D; a painted vista
+        places Foundry lights by its token band, so none is written."""
+        cam = self._cam(None)
+        wp = next(p for p in self.planes if p.walked)
+        near, far = wp.distance_ft, float(wp.far_ft)
+        tokens = {'nearest': {'elevation': 0, 'y': round(cam.project(0, 0, near)[1]), 'scale': 1},
+                  'farthest': {'elevation': round(near - far, 2), 'y': round(cam.project(0, 0, far)[1]),
+                               'scale': round(cam.px_per_ft(far) / cam.px_per_ft(near), 4)},
+                  'distancePixels': round(cam.px_per_ft(near), 2)}
+        vw = min(self.W, round(self.H * self.view_aspect))
+        things = {}
+        for s in self.shapes:
+            if s['kind'] == 'word' or not s['pts']:
+                continue
+            t = things.setdefault(s['part'] or s['plane'], {'part': s['part'] or s['plane'], 'planes': [], 'classes': [], 'soft': False,
+                                                            'box': [self.W, self.H, 0, 0]})
+            if s['plane'] not in t['planes']: t['planes'].append(s['plane'])
+            if s['cls'] not in t['classes']: t['classes'].append(s['cls'])
+            t['soft'] = t['soft'] or self._plane(s['plane']).soft
+            xs, ys = [p[0] for p in s['pts']], [p[1] for p in s['pts']]
+            b = t['box']
+            t['box'] = [max(0, min(b[0], int(min(xs)))), max(0, min(b[1], int(min(ys)))),
+                        min(self.W, max(b[2], math.ceil(max(xs)))), min(self.H, max(b[3], math.ceil(max(ys))))]
+        return {'plate': {'width': self.W, 'height': self.H}, 'tokens': tokens,
+                'dimensions': {'canvas': {'width': self.W, 'height': self.H}, 'view': {'width': vw, 'height': self.H},
+                               'initial': {'x': self.W // 2, 'y': self.H // 2}},
+                'planes': [{'name': p.name, 'distance_ft': p.distance_ft, 'elevation': round(near - p.distance_ft, 2),
+                            'walked': p.walked, 'soft': p.soft} for p in self.planes],
+                'things': list(things.values()), 'cameras': {n: c.given() for n, c in self.cameras.items()}, 'light': self.light}
 
     def render(self, outdir):
         """Writes the block-out into outdir:
           blockout-semantic.png  flat colour, the words, the figures, a legend (and a small jpg)
           blockout-clean.png     flat colour only
-          blockout-layers.png    a grey for each plane, near is light
-          blockout-values.png    each class's value: where the lights and darks will fall
+          blockout-layers.png    a grey for each plane, near is light (and a small jpg)
+          blockout-values.png    each class's value: where the lights and darks will fall (and a small jpg)
           paint/PLANE-drawing.png, paint/PLANE-words.json   for each plane, the line drawing the painter is sent
-          scene.json             describe(), below
+          scene.json             describe()
         """
-        raise NotImplementedError
+        from PIL import Image, ImageDraw, ImageFont, ImageFilter
+        W, H, k = self.W, self.H, self.H / 2048
+        os.makedirs(os.path.join(outdir, 'paint'), exist_ok=True)
 
-    def describe(self):
-        """What falls out of the cameras, as one dict. The parts that go to Foundry take the shape of the module's
-        flags, so the scene builder copies them and nothing is typed twice:
-          tokens      {nearest: {elevation, y, scale}, farthest: {elevation, y, scale}, distancePixels}: the band
-          dimensions  {canvas: {width, height}, view: {width, height}, initial: {x, y}}
-          levels      {level id: {tokens, initial}} when cameras name levels
-          lighting    the cameras as the module's lighting block takes them, so a Foundry light is placed in feet
-          planes      [{name, distance_ft, elevation, walked, soft}] back to front; elevation is the layer's
-                      Foundry elevation: 0 at the nearest walked row, minus the feet behind it, plus in front
-          things      [{part, plane, classes, soft, box}]: each part as drawn, with its box in plate pixels. This
-                      is what the matte planner seat reads. It is not the matte spec: that seat writes it.
-          cameras     each camera as it was given, so a later stage can project a point the same way
-        """
-        raise NotImplementedError
+        def font(size):
+            for f in FONTS:
+                if os.path.exists(f):
+                    return ImageFont.truetype(f, max(8, round(size * k)))
+            return ImageFont.load_default()
+
+        def mask(pts, fill=255):
+            m = Image.new('L', (W, H), 0)
+            ImageDraw.Draw(m).polygon(pts, fill=fill)
+            return m
+
+        def small(im, name):
+            im.convert('RGB').resize((min(W, 2600), round(min(W, 2600) * im.height / W)), Image.LANCZOS).save(os.path.join(outdir, name), quality=90)
+
+        grey = {p.name: round(255 * i / max(1, len(self.planes) - 1)) for i, p in enumerate(self.planes)}
+        sem, lay, val = Image.new('RGB', (W, H), (128, 128, 128)), Image.new('L', (W, H), 0), Image.new('L', (W, H), 128)
+        for plane in self.planes:
+            for s in self.shapes:
+                if s['plane'] != plane.name or s['kind'] == 'word':
+                    continue
+                col, v = self.classes[s['cls']]
+                if s['kind'] == 'tint':
+                    sem.paste(col, (0, 0), mask(s['pts'], round(255 * s['alpha'])))
+                    val.paste(v, (0, 0), mask(s['pts'], round(255 * s['value_alpha'])))
+                elif plane.soft and s['kind'] == 'poly':                 # soft: a tint, not a solid
+                    m = mask(s['pts'], 110).filter(ImageFilter.GaussianBlur(30 * k))
+                    sem.paste(col, (0, 0), m); lay.paste(grey[plane.name], (0, 0), m); val.paste(v, (0, 0), m)
+                elif s['kind'] == 'poly':
+                    for im, f in ((sem, col), (lay, grey[plane.name]), (val, v)):
+                        ImageDraw.Draw(im).polygon(s['pts'], fill=f)
+                else:
+                    for im, f in ((sem, col), (lay, grey[plane.name]), (val, v)):
+                        ImageDraw.Draw(im).line(s['pts'], fill=f, width=s['width'], joint='curve')
+        sem.save(os.path.join(outdir, 'blockout-clean.png'))
+        lay.save(os.path.join(outdir, 'blockout-layers.png')); small(lay, 'blockout-layers-small.jpg')
+        val.save(os.path.join(outdir, 'blockout-values.png')); small(val, 'blockout-values-small.jpg')
+
+        f_mid, d = font(32), ImageDraw.Draw(sem)
+        for s in self.shapes:
+            if s['word']:
+                d.text(s['at'], s['word'], font=f_mid, fill=(255, 255, 255), anchor='mm', stroke_width=max(2, round(3 * k)), stroke_fill=(0, 0, 0))
+        for x, y, h in self.figures:
+            d.rounded_rectangle([x - h * 0.14, y - h * 0.86, x + h * 0.14, y], radius=max(1, int(h * 0.1)), fill=(235, 50, 50), outline=(90, 0, 0), width=max(1, round(3 * k)))
+            d.ellipse([x - h * 0.09, y - h, x + h * 0.09, y - h * 0.82], fill=(235, 50, 50), outline=(90, 0, 0), width=max(1, round(3 * k)))
+        names, cols = list(self.classes), 5
+        per = math.ceil(len(names) / cols)
+        leg = round((per * 41 + 24) * k)
+        full = Image.new('RGB', (W, H + leg), (18, 18, 22))
+        full.paste(sem, (0, 0))
+        d = ImageDraw.Draw(full)
+        for i, n in enumerate(names):
+            cx, cy = round(60 * k) + (i // per) * (W // cols), H + round((12 + (i % per) * 41) * k)
+            d.rectangle([cx, cy, cx + round(44 * k), cy + round(30 * k)], fill=self.classes[n][0])
+            d.text((cx + round(60 * k), cy - round(4 * k)), n, font=f_mid, fill=(235, 235, 235))
+        full.save(os.path.join(outdir, 'blockout-semantic.png')); small(full, 'blockout-semantic-small.jpg')
+
+        f_w, lw = font(38), max(2, round(5 * k))
+        hatch = Image.new('RGB', (W, H), (255, 255, 255))
+        hd = ImageDraw.Draw(hatch)
+        for x in range(-H, W, max(8, round(46 * k))):
+            hd.line([(x, H), (x + H, 0)], fill=(206, 184, 226), width=max(1, round(4 * k)))
+        for plane in self.planes:
+            mine = [s for s in self.shapes if s['plane'] == plane.name]
+            if plane.soft:
+                m = Image.new('L', (W, H), 0)
+                for s in mine:
+                    if s['kind'] == 'poly':
+                        ImageDraw.Draw(m).polygon(s['pts'], fill=150)
+                im = Image.merge('RGB', [m.filter(ImageFilter.GaussianBlur(34 * k))] * 3)
+            else:
+                im = Image.new('RGB', (W, H), (255, 255, 255))
+                for s in mine:
+                    if s['kind'] == 'poly':
+                        if s['hatch']:
+                            im.paste(hatch, (0, 0), mask(s['pts']))
+                        ImageDraw.Draw(im).polygon(s['pts'], outline=INK, width=lw)
+                    elif s['kind'] == 'line':
+                        ImageDraw.Draw(im).line(s['pts'], fill=INK, width=max(lw, s['width'] // 2), joint='curve')
+            d, words, placed = ImageDraw.Draw(im), [], []
+            for s in mine:
+                if not (s['word'] and s['told']):
+                    continue
+                x, y = s['at']
+                box = d.textbbox((x, y), s['word'], font=f_w, anchor='mm')
+                for _ in range(12):                                     # move a word down until it clears the others
+                    if not any(box[0] - 14 < b[2] and box[2] + 14 > b[0] and box[1] - 8 < b[3] and box[3] + 8 > b[1] for b in placed):
+                        break
+                    y += 26 * k
+                    box = d.textbbox((x, y), s['word'], font=f_w, anchor='mm')
+                placed.append(box)
+                if not plane.soft:
+                    d.rectangle([box[0] - 8, box[1] - 6, box[2] + 8, box[3] + 6], fill=(255, 255, 255))
+                d.text((x, y), s['word'], font=f_w, fill=(255, 255, 255) if plane.soft else INK, anchor='mm')
+                words.append({'word': s['word'], 'x': round(x), 'y': round(y)})
+            im.save(os.path.join(outdir, 'paint', f'{plane.name}-drawing.png')); small(im, os.path.join('paint', f'{plane.name}-drawing-small.jpg'))
+            with open(os.path.join(outdir, 'paint', f'{plane.name}-words.json'), 'w') as f:
+                json.dump(words, f, indent=1)
+        with open(os.path.join(outdir, 'scene.json'), 'w') as f:
+            json.dump(self.describe(), f, indent=1)
+        return outdir
