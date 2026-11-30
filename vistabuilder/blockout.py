@@ -24,7 +24,16 @@ scene file equals the band in the live scene's flags.
 # ------------------------------------------------------------------ cameras
 
 class Camera:
-    """Turns feet into plate pixels and, on the ground, pixels back into feet."""
+    """Turns feet into plate pixels and, on the ground, pixels back into feet. A camera is given in feet; it
+    learns the plate's size when it is added to a scene (bind)."""
+
+    kind = None
+
+    def bind(self, width, height):
+        """Fixes the camera to a plate of width x height pixels. Returns the camera."""
+        self.W, self.H = float(width), float(height)
+        self._bound()
+        return self
 
     def project(self, x, y, z):
         """The plate pixel (px, py) of the point x, y, z feet."""
@@ -38,28 +47,114 @@ class Camera:
         """Pixels a foot for a thing standing z feet away."""
         raise NotImplementedError
 
+    def given(self):
+        """The camera as it was given, for the scene file."""
+        return dict(kind=self.kind, **self.args)
+
+
+class _Perspective(Camera):
+    kind = 'perspective'
+
+    def __init__(self, eye_ft, near_ft, width_ft):
+        if min(eye_ft, near_ft, width_ft) <= 0:
+            raise ValueError('perspective: eye_ft, near_ft and width_ft are all more than 0')
+        self.args = dict(eye_ft=eye_ft, near_ft=near_ft, width_ft=width_ft)
+
+    def _bound(self):
+        a = self.args
+        self.F = self.W * a['near_ft'] / a['width_ft']                # focal length in plate pixels
+        self.eye_row = self.H - self.F * a['eye_ft'] / a['near_ft']    # the horizon's row
+
+    def project(self, x, y, z):
+        if z <= 0:
+            raise ValueError(f'perspective: z {z} ft is at or behind the eye')
+        return (self.W / 2 + self.F * x / z, self.eye_row + self.F * (self.args['eye_ft'] - y) / z)
+
+    def ground(self, px, py):
+        if py <= self.eye_row:
+            raise ValueError(f'row {py} is at or above the horizon (row {self.eye_row:.1f}): no ground there')
+        z = self.F * self.args['eye_ft'] / (py - self.eye_row)
+        return ((px - self.W / 2) * z / self.F, z)
+
+    def px_per_ft(self, z):
+        return self.F / z
+
+
+class _Section(Camera):
+    kind = 'section'
+
+    def __init__(self, width_ft, above_ft, rise):
+        if width_ft <= 0 or rise < 0:
+            raise ValueError('section: width_ft is more than 0 and rise is 0 or more')
+        self.args = dict(width_ft=width_ft, above_ft=above_ft, rise=rise)
+
+    def _bound(self):
+        self.S = self.W / self.args['width_ft']                        # pixels a foot, at every depth
+        self.ground_row = self.args['above_ft'] * self.S
+
+    def project(self, x, y, z):
+        return (self.W / 2 + self.S * x, self.ground_row - self.S * (y + self.args['rise'] * z))
+
+    def ground(self, px, py):
+        if self.args['rise'] == 0:
+            raise ValueError('a section with rise 0 shows the ground edge on: a row does not say how far away')
+        return ((px - self.W / 2) / self.S, (self.ground_row - py) / (self.S * self.args['rise']))
+
+    def px_per_ft(self, z):
+        return self.S
+
+
+class _Strip(Camera):
+    kind = 'strip'
+
+    def __init__(self, width_ft, eye_ft, near_ft, below_ft):
+        if min(width_ft, eye_ft, near_ft) <= 0 or below_ft < 0:
+            raise ValueError('strip: width_ft, eye_ft and near_ft are more than 0; below_ft is 0 or more')
+        self.args = dict(width_ft=width_ft, eye_ft=eye_ft, near_ft=near_ft, below_ft=below_ft)
+
+    def _bound(self):
+        a = self.args
+        self.S = self.W / a['width_ft']                                # pixels a foot at the walk line
+        self.walk_row = self.H - a['below_ft'] * self.S
+        self.horizon = self.walk_row - a['eye_ft'] * self.S
+
+    def project(self, x, y, z):
+        if z <= 0:
+            raise ValueError(f'strip: z {z} ft is at or behind the eye')
+        s = self.args['near_ft'] / z                                   # 1 at the walk line, smaller behind it
+        return (self.W / 2 + self.S * x, self.horizon + self.S * s * (self.args['eye_ft'] - y))
+
+    def ground(self, px, py):
+        if py <= self.horizon:
+            raise ValueError(f'row {py} is at or above the horizon (row {self.horizon:.1f}): no ground there')
+        s = (py - self.horizon) / (self.S * self.args['eye_ft'])
+        return ((px - self.W / 2) / self.S, self.args['near_ft'] / s)
+
+    def px_per_ft(self, z):
+        return self.S * self.args['near_ft'] / z
+
 
 def perspective(eye_ft, near_ft, width_ft):
     """One camera with a vanishing point (the shrine). eye_ft: the eye's height over the ground. near_ft: how far
     away the ground is at the plate's bottom edge. width_ft: how many feet the plate is wide at that distance.
     The focal length and the horizon's row follow from these and the plate's size. The shrine as painted is about
     eye_ft 14, near_ft 62.4, width_ft 127.7 (its script had focal 4000 px, eye row 1150, on 8192 x 2048)."""
-    raise NotImplementedError
+    return _Perspective(eye_ft, near_ft, width_ft)
 
 
 def section(width_ft, above_ft, rise):
     """A flat drawing with no vanishing point (the waterfall cutout's top and its cut). The scale is the same at
     every depth: the plate is width_ft wide. above_ft: feet of plate above the ground's front edge. rise: feet up
     the plate for each foot away (0.30 for the cutout's top, 0.10 for its cut)."""
-    raise NotImplementedError
+    return _Section(width_ft, above_ft, rise)
 
 
 def strip(width_ft, eye_ft, near_ft, below_ft):
     """A long plate that scrolls sideways (the cloud forest). Along x the scale is flat, the plate width_ft wide
     at the walk line, so there is no single vanishing point. The walk line is near_ft from the eye, which is
-    eye_ft up; depth moves a thing up the plate toward the horizon and makes it smaller, as a perspective camera
-    would. below_ft: feet of plate under the walk line."""
-    raise NotImplementedError
+    eye_ft up; a thing farther than near_ft moves up the plate toward the horizon and gets smaller, as a
+    perspective camera would show it. below_ft: feet of plate under the walk line. z is feet from the eye."""
+    return _Strip(width_ft, eye_ft, near_ft, below_ft)
 
 
 # ------------------------------------------------------------------ the scene
