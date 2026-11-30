@@ -45,7 +45,7 @@ SPEC = {
                        'rule': 'verdict is {accept: true or false, why}'},
     'matte_planner':  {'in': {'scene': 'json'},
                        'out': {'matte': 'json'},
-                       'rule': 'which thing earns a plate, what crosses what, how each is cut'},
+                       'rule': 'reads scene.things; matte is the one matte spec the cutters read: which thing earns a plate, what crosses what, how each is cut'},
     'object_namer':   {'in': {'plate': 'picture', 'depth': 'picture', 'scene': 'json'},
                        'out': {'objects': 'json'},
                        'rule': 'objects is [{name, box, seed}] in plate pixels'},

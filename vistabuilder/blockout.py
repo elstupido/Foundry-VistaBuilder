@@ -4,7 +4,7 @@ A block-out is the first picture of a vista: flat colour for each kind of thing,
 camera. It is written as a short script against this library, by a person or by a model. The script gives every
 place in FEET. There is no way to enter a pixel. Because the camera is known, everything the later stages need
 falls out of the same script: where tokens walk and how big they are, how far back each layer sits, where the
-lights stand, the size of the canvas, and what each matte is cut from.
+lights stand, the size of the canvas, and the list of things the mattes are planned from.
 
 Where this came from. Three vistas were blocked out by three scripts with three ways of turning a place into a
 pixel: one perspective camera (the shrine), two flat drawings joined at a slab (the waterfall cutout), and a flat
@@ -161,7 +161,8 @@ class Scene:
           lighting    the cameras as the module's lighting block takes them, so a Foundry light is placed in feet
           planes      [{name, distance_ft, elevation, walked, soft}] back to front; elevation is the layer's
                       Foundry elevation: 0 at the nearest walked row, minus the feet behind it, plus in front
-          matte       [{plane, classes, soft}]: what each layer is cut from
+          things      [{part, plane, classes, soft, box}]: each part as drawn, with its box in plate pixels. This
+                      is what the matte planner seat reads. It is not the matte spec: that seat writes it.
           cameras     each camera as it was given, so a later stage can project a point the same way
         """
         raise NotImplementedError
