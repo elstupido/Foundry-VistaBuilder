@@ -3,9 +3,9 @@
 # A seam asks "who fills me?". The answer is looked for in this order and the first one found wins:
 #   1. the vista's own file (vista.toml beside its block-out script), [seams]
 #   2. the user's file, [seams]
-#   3. the vista's own file, [defaults]
-#   4. the user's file, [defaults]
-#   5. built in: the seat's code path, where it has one
+#   3. the seat's code path, where it has one: a family default never takes a seat away from its code
+#   4. the vista's own file, [defaults]
+#   5. the user's file, [defaults]
 # Both files have this same format. A seat nobody fills fails by name, saying each place that was looked in.
 
 [defaults]                      # set once: every seat in a family takes the first provider on its list that can do it

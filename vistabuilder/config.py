@@ -41,6 +41,12 @@ SEATS = {
 }
 CODE, NONE = 'code', 'none'      # the two reserved provider names
 
+# Seats with a code path. A family default never replaces it; only a [seams] line naming the seat does.
+CODE_PATH = ('prompt_writer', 'gate', 'matte_planner', 'cut_brightness', 'key_colour', 'encode')
+
+# Seats a vista can be made without. Only these take "none".
+OPTIONAL = ('reviewer', 'sign_off', 'object_namer', 'repaint_piece', 'heal', 'animate')
+
 
 class Filled:
     """The answer for one seat. seat: its name. provider: the provider's name, or 'code', or 'none'.
