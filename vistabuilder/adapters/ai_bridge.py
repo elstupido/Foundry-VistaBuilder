@@ -40,19 +40,23 @@ class AiBridge(Adapter):
         lines = [ASK[job.seat], '', 'What you are given (open each file):']
         for name, path in job.inputs.items():
             lines.append(f'- {name} ({spec["in"].get(name) or spec["in"][name + "?"]}): {path}')
+            if os.path.isdir(path):                              # a mind here cannot list a folder: name every file in it
+                lines += [f'    {os.path.join(path, f)}' for f in sorted(os.listdir(path))]
+        for path in job.options.get('also_read', []):
+            lines.append(f'- for context: {path}')
         lines += ['', 'What you must write, at exactly these paths and nowhere else:']
         for name, path in job.outputs.items():
             lines.append(f'- {name} ({spec["out"][name]}): {path}')
         lines += ['', f'The rule for this work: {spec["rule"]}.']
         if job.options.get('note'):
             lines += ['', job.options['note']]
-        lines += ['', 'Write the file(s) yourself. You cannot run anything: the script will be run for you and the picture '
-                      'shown to you after. End your answer with one short paragraph on the choices you made.']
+        lines += ['', 'Write the file(s) yourself.' + (' You cannot run anything: the script will be run for you and the picture '
+                      'shown to you after.' if job.seat == 'art_director' else '') + ' End your answer with one short paragraph on the choices you made.']
         return '\n'.join(lines)
 
     def args(self, job):
         work = os.path.dirname(os.path.abspath(next(iter(job.outputs.values()))))
-        a = {'prompt': self.prompt(job), 'workdir': work, 'edit': True, 'read': [os.path.abspath(p) for p in job.inputs.values()],
+        a = {'prompt': self.prompt(job), 'workdir': work, 'edit': True, 'read': [os.path.abspath(p) for p in list(job.inputs.values()) + list(job.options.get('also_read', []))],
              'memory': 'off', 'timeout_s': int(self.settings.get('timeout_s', 1800))}
         if self.settings.get('model'):
             a['model'] = self.settings['model']

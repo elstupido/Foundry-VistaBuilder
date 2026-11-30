@@ -449,7 +449,9 @@ class Scene:
             d.ellipse([x - h * 0.09, y - h, x + h * 0.09, y - h * 0.82], fill=(235, 50, 50), outline=(90, 0, 0), width=max(1, round(3 * k)))
         for s in self.shapes:
             if s['word']:
-                d.text(s['at'], s['word'], font=f_mid, fill=(255, 255, 255), anchor='mm', stroke_width=max(2, round(3 * k)), stroke_fill=(0, 0, 0))
+                bx = d.textbbox(s['at'], s['word'], font=f_mid, anchor='mm')      # a word is kept whole on the plate
+                at = (s['at'][0] + max(0, 8 - bx[0]) - max(0, bx[2] - (W - 8)), s['at'][1] + max(0, 8 - bx[1]) - max(0, bx[3] - (H - 8)))
+                d.text(at, s['word'], font=f_mid, fill=(255, 255, 255), anchor='mm', stroke_width=max(2, round(3 * k)), stroke_fill=(0, 0, 0))
         names, cols = list(self.classes), 5
         per = math.ceil(len(names) / cols)
         leg = round((per * 41 + 24) * k)
