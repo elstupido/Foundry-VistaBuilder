@@ -1,7 +1,7 @@
 """The scene: feet in, pictures and a band out. Run: python -m unittest discover tests  (needs Pillow)"""
 import json, os, sys, tempfile, unittest
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
-from vistabuilder.blockout import Scene, Plane, perspective
+from vistabuilder.blockout import Scene, Plane, perspective, band, check_band
 
 CLASSES = {'sky': ((20, 30, 60), 30), 'earth': ((150, 70, 40), 110), 'stone': ((200, 200, 190), 200),
            'leaf': ((40, 120, 60), 60), 'mist': ((220, 220, 240), 180)}
@@ -44,6 +44,28 @@ class Band(unittest.TestCase):
     def test_view_and_canvas(self):
         d = scene((8192, 2048)).describe()['dimensions']
         self.assertEqual(d['canvas'], {'width': 8192, 'height': 2048}); self.assertEqual(d['view'], {'width': 3641, 'height': 2048})
+
+    def test_band_in_plain_words(self):
+        d = scene((8192, 2048)).describe()
+        self.assertEqual(d['band'], {'front_row': 2048, 'horizon_row': 1536, 'back_row': 1664, 'px_per_ft': 51.2,
+                                     'eye_ft': 10.0, 'walk_ft': 120})
+        self.assertEqual(check_band(d), d['band'])
+
+    def test_a_band_that_disagrees_with_its_camera_is_refused(self):
+        d = scene((8192, 2048)).describe()
+        d['tokens']['farthest']['y'] = d['band']['back_row']      # the Coca Fields' fault: the far foot's row as farthest.y
+        with self.assertRaisesRegex(ValueError, 'horizon'):
+            check_band(d)
+
+    def test_the_coca_fields_band_as_it_first_went_to_the_table(self):
+        tokens = {'nearest': {'elevation': 0, 'y': 1928, 'scale': 1}, 'farthest': {'elevation': -72.0, 'y': 1208, 'scale': 0.4545},
+                  'distancePixels': 73.33}
+        cams = {'main': {'kind': 'perspective', 'eye_ft': 18, 'near_ft': 55, 'width_ft': 102.4}}
+        self.assertAlmostEqual(band(tokens)['eye_ft'], 9.82, places=2)
+        with self.assertRaises(ValueError):
+            check_band({'tokens': tokens, 'cameras': cams})
+        tokens['farthest']['y'] = 608
+        self.assertEqual(check_band({'tokens': tokens, 'cameras': cams})['back_row'], 1208)
 
 
 class Feet(unittest.TestCase):

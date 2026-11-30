@@ -160,6 +160,42 @@ def strip(width_ft, eye_ft, near_ft, below_ft):
 
 # ------------------------------------------------------------------ the scene
 
+def band(tokens):
+    """The token band in plain words, worked from the module's flags by the module's own sum, so no reader has to
+    know that farthest.y is the horizon and not the far end of the walk:
+      front_row, horizon_row   the rows of the nearest walked foot and of the horizon
+      back_row                 the row of the farthest walked foot
+      px_per_ft                pixels a foot at the front row
+      eye_ft                   the eye's height over the ground, as the band says it
+      walk_ft                  how deep the walk runs
+    The module (ars-vistas getElevationY, getElevationScale): scale = a / (a + depth), a = s * walk / (1 - s),
+    row = farthest.y + (nearest.y - farthest.y) * scale. A flat band (scale 1) has no horizon: eye_ft is None."""
+    n, f = tokens['nearest'], tokens['farthest']
+    walk, s, dp = n['elevation'] - f['elevation'], f['scale'], tokens['distancePixels']
+    if s >= 1 or walk == 0:
+        return {'front_row': n['y'], 'horizon_row': None, 'back_row': f['y'], 'px_per_ft': dp, 'eye_ft': None, 'walk_ft': walk}
+    return {'front_row': n['y'], 'horizon_row': f['y'], 'back_row': round(f['y'] + (n['y'] - f['y']) * s),
+            'px_per_ft': dp, 'eye_ft': round((n['y'] - f['y']) / dp, 2), 'walk_ft': walk}
+
+
+def check_band(scene):
+    """Refuse a scene whose band and camera disagree. scene is describe()'s dict, or scene.json read back. The band
+    is the camera said a second way, so the eye it implies must be the camera's eye, and its back row must be where
+    the camera puts a foot at the far end of the walk. The Coca Fields went to the table with a band that failed
+    both (an eye of 9.8 ft from a camera at 18) because nothing checked."""
+    cam = scene['cameras'].get('main') or next(iter(scene['cameras'].values()))
+    b = band(scene['tokens'])
+    if cam['kind'] == 'section':
+        if b['eye_ft'] is not None:
+            raise ValueError(f"the band has a horizon (row {b['horizon_row']}) but its camera is a section, which has none")
+        return b
+    if b['eye_ft'] is None or abs(b['eye_ft'] - cam['eye_ft']) > 0.02 * cam['eye_ft'] + 0.05:
+        raise ValueError(f"the band and the camera disagree: the band's rows {b['front_row']} and {scene['tokens']['farthest']['y']} "
+                         f"at {b['px_per_ft']} px a foot put the eye {b['eye_ft']} ft up; the camera's eye is {cam['eye_ft']} ft. "
+                         f"tokens.farthest.y is the horizon's row, not the far end of the walk")
+    return b
+
+
 class Plane:
     """One layer of the painting, back to front. distance_ft: how far away a shape on this plane sits when it
     gives no z. walked: tokens walk on it; then distance_ft is the nearest they walk and far_ft the farthest.
@@ -357,6 +393,7 @@ class Scene:
         so the scene builder copies them and nothing is typed twice:
           tokens      {nearest: {elevation, y, scale}, farthest: {elevation, y, scale}, distancePixels}: the band
                       (farthest.y is the horizon's row, as the module reads it; the walk stops at farthest.elevation)
+          band        the same band in plain words: front_row, horizon_row, back_row, px_per_ft, eye_ft, walk_ft
           dimensions  {canvas: {width, height}, view: {width, height}, initial: {x, y}}
           planes      [{name, distance_ft, elevation, walked, soft}] back to front; elevation is the layer's
                       Foundry elevation: 0 at the nearest walked row, minus the feet behind it, plus in front;
@@ -394,7 +431,7 @@ class Scene:
             b = t['box']
             t['box'] = [max(0, min(b[0], int(min(xs)))), max(0, min(b[1], int(min(ys)))),
                         min(self.W, max(b[2], math.ceil(max(xs)))), min(self.H, max(b[3], math.ceil(max(ys))))]
-        return {'plate': {'width': self.W, 'height': self.H}, 'tokens': tokens,
+        return {'plate': {'width': self.W, 'height': self.H}, 'tokens': tokens, 'band': band(tokens),
                 'dimensions': {'canvas': {'width': self.W, 'height': self.H}, 'view': {'width': vw, 'height': self.H},
                                'initial': {'x': self.W // 2, 'y': self.H // 2}},
                 'planes': self._layers(near, far),

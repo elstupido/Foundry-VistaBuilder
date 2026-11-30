@@ -10,6 +10,7 @@ scene.json. Nothing here is typed by hand.
 """
 import json, os, sys
 from .blockout import draws
+from ..blockout import check_band
 
 # How much of the view's move a layer follows, by where it sits: far things hang back, near things run ahead.
 # A layer that hangs back never shows its end. One that runs ahead does (the Coca Fields' near leaves, seen at the
@@ -37,6 +38,8 @@ def build(vista):
         scene = json.load(f)
     with open(os.path.join(vista, 'paint', 'picked.json')) as f:
         picked = json.load(f)['planes']
+    b = check_band(scene)                              # a band that disagrees with its camera goes no further
+    print('band: front row', b['front_row'], 'back row', b['back_row'], 'horizon', b['horizon_row'], 'eye', b['eye_ft'], 'ft,', b['px_per_ft'], 'px a foot')
     W, H = scene['plate']['width'], scene['plate']['height']
     L = os.path.join(vista, 'layers')
     os.makedirs(L, exist_ok=True)
