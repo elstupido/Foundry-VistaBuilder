@@ -108,6 +108,41 @@ def prompts(vista, planes, dry=False, after=None):
     return 3 if bad else 0
 
 
+def scale_look(vista, plane, take):
+    """The drawing above and the painting below, each with six-foot figures standing at this plane's own distance:
+    the band held against the paint. Written beside the look picture; returns the words that tell the sign-off
+    what it is, or nothing for a plane no figure stands at (a sky, a far wall, a plane of light)."""
+    from PIL import Image, ImageDraw
+    Image.MAX_IMAGE_PIXELS = None
+    d, drawing, _ = paths(vista, plane)
+    with open(os.path.join(d, 'scene.json')) as f:
+        p = next(x for x in json.load(f)['planes'] if x['name'] == plane)
+    tag = os.path.join(vista, 'paint', f'{plane}-t{take}')
+    if p['soft'] or p['walked'] or 'six_ft_px' not in p:
+        return ''
+    with Image.open(drawing) as a, Image.open(tag + '-plate.png') as b:
+        H, W = a.height, a.width
+        if p['six_ft_px'] < 0.02 * H or not 0 < p['foot_row'] <= H:
+            return ''
+        w = min(W, 2600); h = round(w * H / W); k = w / W
+        look = Image.new('RGB', (w, 2 * h + 20), (20, 20, 24))
+        for im, top in ((a, 0), (b, h + 20)):
+            im = im.convert('RGB').resize((w, h), Image.LANCZOS)
+            dr = ImageDraw.Draw(im)
+            fh, y = p['six_ft_px'] * k, p['foot_row'] * k
+            for c in range(10):
+                x = (c + 0.5) * w / 10
+                dr.rounded_rectangle([x - fh * 0.14, y - fh * 0.86, x + fh * 0.14, y], radius=max(1, int(fh * 0.1)), outline=(225, 30, 30), width=3)
+                dr.ellipse([x - fh * 0.09, y - fh, x + fh * 0.09, y - fh * 0.82], outline=(225, 30, 30), width=3)
+            look.paste(im, (0, top))
+        look.save(tag + '-scale.jpg', quality=88)
+    return (f'A second picture, {tag}-scale.jpg, shows the same pair with red figures: six-foot people standing at this plane\'s '
+            f'distance, feet on row {p["foot_row"]}, {p["six_ft_px"]:.0f} px tall on the plate. They are the tokens that will walk here. Hold '
+            'each painted thing against them: refuse a thing a person could not use at that size (a doorway they could not pass, a '
+            'well they could not reach into, a bush over their head that was drawn at their chest), or one whose foot is not on '
+            'their row, and say in change how many feet tall it must be. ')
+
+
 def signoff(vista, plane, take=1):
     cfg = config.load(vista_file=os.path.join(vista, 'vista.toml'))
     tag = os.path.join(vista, 'paint', f'{plane}-t{take}')
@@ -118,10 +153,11 @@ def signoff(vista, plane, take=1):
             carry = f.read().strip() or None
     note = (f'This is the plane "{plane}" of your block-out, painted alone on a plain ground. The plate must sit on the block-out: each '
             'thing where it was drawn and the size it was drawn, because the figures\' size and the other planes are worked out from the '
-            'drawing. The look picture shows the drawing above and the painting below. Write the verdict as JSON: '
+            'drawing. The look picture shows the drawing above and the painting below. ' + scale_look(vista, plane, take) +
+            'Write the verdict as JSON: '
             '{"accept": true or false, "why": "...", "change": ["what the next prompt must say differently", ...]}.')
     job = seam.Job('sign_off', {'plate': tag + '-plate.png', 'blockout': drawing, 'brief': os.path.join(vista, 'brief.txt')},
-                   {'verdict': tag + '-verdict.json'}, options={'note': note, 'also_read': [tag + '-look.jpg']}, carry=carry, tag=f'{plane} take {take}')
+                   {'verdict': tag + '-verdict.json'}, options={'note': note, 'also_read': [tag + '-look.jpg'] + ([tag + '-scale.jpg'] if os.path.exists(tag + '-scale.jpg') else [])}, carry=carry, tag=f'{plane} take {take}')
     r, = seam.call(cfg, [job])
     print(r)
     if r.state != seam.DONE:

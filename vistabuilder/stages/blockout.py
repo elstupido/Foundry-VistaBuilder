@@ -18,7 +18,13 @@ NOTE = ('How the script is run: `python blockout.py OUTDIR`, with the library im
         '    import sys\n    from vistabuilder.blockout import Scene, Plane, perspective, section, strip\n'
         'and ends with\n    s.render(sys.argv[1])\n'
         'It uses only the library and Python\'s own math and random modules: no other import, no file or network '
-        'access. The library file ends with a small working example; yours is far richer. The plate is 8192 x 2048.')
+        'access. The library file ends with a small working example; yours is far richer. The plate is 8192 x 2048.\n'
+        'The band is part of your drawing. Tokens are people about six feet tall who walk the walked plane from its '
+        'distance_ft to its far_ft, and the camera you pick decides how big they are at each depth and where they '
+        'stand. Pick the camera and the walk with that in mind, and give every thing its true height in feet at the '
+        'depth it stands, so a person beside it reads right: a doorway a person can walk through, a well rim at the '
+        'waist, a bush at the chest. The library draws the band on the block-out unasked (its rows and six-foot '
+        'figures at the front, middle and back of the walk) and a review will hold your things against those figures.')
 
 
 def draws(vista):

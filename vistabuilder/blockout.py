@@ -387,6 +387,23 @@ class Scene:
         (px, py), z = self._px(next(p.name for p in self.planes if p.walked), at, camera)
         self.figures.append((px, py, height_ft * self._cam(camera).px_per_ft(z)))
 
+    def band_marks(self, columns=8):
+        """The band as it is drawn on the block-out: its rows, and six-foot figures at the front, the middle and the
+        back of the walk, across the plate. The band is part of the drawing (his rule 2026-11-30: "the band should
+        be considered when making the blockout"): whoever draws, reviews or approves a block-out sees where a token
+        stands and how big it is there, beside the things, before anything is painted."""
+        cam = self._cam(None)
+        wp = next(p for p in self.planes if p.walked)
+        near, far = wp.distance_ft, float(wp.far_ft)
+        b = band(self.describe()['tokens'])
+        figures = []
+        for i, z in enumerate((near, (near + far) / 2, far)):
+            row, h = cam.project(0, 0, z)[1], 6 * cam.px_per_ft(z)
+            for c in range(columns):
+                figures.append(((c + 0.5 + (i - 1) * 0.18) * self.W / columns, row, h))
+        return {'rows': [('front of the walk', b['front_row']), ('back of the walk', b['back_row']), ('horizon', b['horizon_row'])],
+                'figures': figures, 'band': b}
+
     # ---- what comes out
     def describe(self):
         """What falls out of the camera, as one dict. tokens and dimensions take the shape of the module's flags,
@@ -395,7 +412,9 @@ class Scene:
                       (farthest.y is the horizon's row, as the module reads it; the walk stops at farthest.elevation)
           band        the same band in plain words: front_row, horizon_row, back_row, px_per_ft, eye_ft, walk_ft
           dimensions  {canvas: {width, height}, view: {width, height}, initial: {x, y}}
-          planes      [{name, distance_ft, elevation, walked, soft}] back to front; elevation is the layer's
+          planes      [{name, distance_ft, elevation, walked, soft, foot_row, six_ft_px}] back to front; foot_row
+                      and six_ft_px are where a six-foot person stands at that plane's distance and how tall they
+                      are there: the yardstick the paint is judged by; elevation is the layer's
                       Foundry elevation: 0 at the nearest walked row, minus the feet behind it, plus in front;
                       the walked plane, a floor, sits a foot behind everything that draws over it
           things      [{part, planes, classes, soft, box}]: each part as drawn, with its box in plate pixels. This
@@ -441,15 +460,18 @@ class Scene:
         """Each plane's Foundry elevation: 0 at the nearest walked row, minus the feet behind it, plus in front.
         The walked plane is a floor, not a thing that stands at one depth: every token and everything painted
         after it must draw over it, so it sits a foot behind the farthest of them."""
+        cam = self._cam(None)
         out = [{'name': p.name, 'distance_ft': p.distance_ft, 'elevation': round(near - p.distance_ft, 2), 'walked': p.walked,
-                'soft': p.soft} for p in self.planes]
+                'soft': p.soft, 'foot_row': round(cam.project(0, 0, p.distance_ft)[1]),
+                'six_ft_px': round(6 * cam.px_per_ft(p.distance_ft), 1)} for p in self.planes]
         i = next(i for i, p in enumerate(self.planes) if p.walked)
         out[i]['elevation'] = round(min([near - far] + [o['elevation'] for o in out[i + 1:]]) - 1, 2)
         return out
 
     def render(self, outdir):
         """Writes the block-out into outdir:
-          blockout-semantic.png  flat colour, the words, the figures, a legend (and a small jpg)
+          blockout-semantic.png  flat colour, the words, the figures, the band, a legend (and a small jpg)
+          blockout-band.png      flat colour and the band alone: its rows and six-foot figures (and a small jpg)
           blockout-clean.png     flat colour only
           blockout-layers.png    a grey for each plane, near is light (and a small jpg)
           blockout-values.png    each class's value: where the lights and darks will fall (and a small jpg)
@@ -497,7 +519,27 @@ class Scene:
         lay.save(os.path.join(outdir, 'blockout-layers.png')); small(lay, 'blockout-layers-small.jpg')
         val.save(os.path.join(outdir, 'blockout-values.png')); small(val, 'blockout-values-small.jpg')
 
-        f_mid, d = font(32), ImageDraw.Draw(sem)
+        f_mid, marks = font(32), self.band_marks()
+
+        def draw_band(im):
+            d, gold, lw = ImageDraw.Draw(im), (255, 214, 0), max(2, round(4 * k))
+            for label, row in marks['rows']:
+                if row is None or not 0 <= row < H:
+                    continue
+                for x in range(0, W, round(80 * k)):                       # a dashed row
+                    d.line([(x, row), (x + round(46 * k), row)], fill=gold, width=lw)
+                d.text((round(14 * k), row - round(6 * k)), label, font=f_mid, fill=gold, anchor='ls', stroke_width=max(2, round(3 * k)), stroke_fill=(0, 0, 0))
+            for x, y, h in marks['figures']:                               # an outline: it must not hide what stands there
+                d.rounded_rectangle([x - h * 0.14, y - h * 0.86, x + h * 0.14, y], radius=max(1, int(h * 0.1)), outline=(0, 0, 0), width=lw + 2 * max(1, round(2 * k)))
+                d.ellipse([x - h * 0.09, y - h, x + h * 0.09, y - h * 0.82], outline=(0, 0, 0), width=lw + 2 * max(1, round(2 * k)))
+                d.rounded_rectangle([x - h * 0.14, y - h * 0.86, x + h * 0.14, y], radius=max(1, int(h * 0.1)), outline=gold, width=lw)
+                d.ellipse([x - h * 0.09, y - h, x + h * 0.09, y - h * 0.82], outline=gold, width=lw)
+
+        only = sem.copy()
+        draw_band(only)
+        only.save(os.path.join(outdir, 'blockout-band.png')); small(only, 'blockout-band-small.jpg')
+        draw_band(sem)
+        d = ImageDraw.Draw(sem)
         for x, y, h in self.figures:
             d.rounded_rectangle([x - h * 0.14, y - h * 0.86, x + h * 0.14, y], radius=max(1, int(h * 0.1)), fill=(235, 50, 50), outline=(90, 0, 0), width=max(1, round(3 * k)))
             d.ellipse([x - h * 0.09, y - h, x + h * 0.09, y - h * 0.82], fill=(235, 50, 50), outline=(90, 0, 0), width=max(1, round(3 * k)))

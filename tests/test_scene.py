@@ -67,6 +67,26 @@ class Band(unittest.TestCase):
         tokens['farthest']['y'] = 608
         self.assertEqual(check_band({'tokens': tokens, 'cameras': cams})['back_row'], 1208)
 
+    def test_the_band_is_drawn_on_the_block_out(self):
+        s = scene((2048, 512))
+        m = s.band_marks(columns=4)
+        self.assertEqual([r for _, r in m['rows']], [m['band']['front_row'], m['band']['back_row'], m['band']['horizon_row']])
+        self.assertEqual(len(m['figures']), 12)                                   # front, middle, back across four columns
+        front, back = m['figures'][0], m['figures'][-1]
+        self.assertAlmostEqual(front[2], 6 * m['band']['px_per_ft'], places=3)      # six feet at the front row
+        self.assertAlmostEqual(back[2] / front[2], 0.25, places=3)                  # and a quarter of that at the back
+        self.assertEqual(round(back[1]), m['band']['back_row'])
+        with tempfile.TemporaryDirectory() as d:
+            s.render(d)
+            self.assertTrue(os.path.exists(os.path.join(d, 'blockout-band.png')))
+            from PIL import Image
+            with Image.open(os.path.join(d, 'blockout-band.png')) as band_pic, Image.open(os.path.join(d, 'blockout-clean.png')) as clean:
+                self.assertNotEqual(band_pic.tobytes(), clean.tobytes())
+            with open(os.path.join(d, 'scene.json')) as f:
+                planes = {p['name']: p for p in json.load(f)['planes']}
+        self.assertEqual(planes['ground']['foot_row'], m['band']['front_row'])
+        self.assertAlmostEqual(planes['ground']['six_ft_px'], 6 * m['band']['px_per_ft'], delta=0.06)
+
 
 class Feet(unittest.TestCase):
     def test_a_point_is_feet(self):
