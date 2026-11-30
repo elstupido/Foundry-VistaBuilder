@@ -20,8 +20,8 @@ The rules:
 - A record is left beside the outputs: the job, who filled it, how long it took and how it ended.
 
 Two seats are not called this way: production and table_tuner. The production agent is the caller: it runs the
-chain and stops to look. Those two are filled by whoever runs the toolkit; the config names them so the docs know
-who they are written for. The other 20 seats are below.
+chain and stops to look. Those two are filled by whoever runs the toolkit and are not written in a config file
+(config.CALLERS). The other 20 seats are below.
 """
 
 DONE, FAILED, REFUSED = 'done', 'failed', 'refused'

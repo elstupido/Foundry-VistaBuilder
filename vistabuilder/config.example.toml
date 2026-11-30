@@ -17,7 +17,7 @@ matter       = ["vitmatte", "marigold"]
 art_director = "neon"
 sign_off     = "neon"
 upscale      = { provider = "seedvr2", scale = 2 }      # a table carries options for that seat's provider
-table_tuner  = "none"           # "none" switches off a seat that is optional; "code" asks for the built-in path
+animate      = "none"           # "none" switches off a seat that is optional; "code" asks for the built-in path
 
 [provider.claude]               # how to reach each provider. adapter names the code that speaks to it;
 adapter = "claude-cli"          # the adapter, not this file, says which seats it can fill
