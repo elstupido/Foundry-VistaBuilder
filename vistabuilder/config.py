@@ -17,8 +17,8 @@ SEATS = {
         'gate',             # accepts or refuses a return (has a code path; the look is the model's part)
         'matte_planner',    # which thing earns a plate; the matte spec (has a code path)
         'object_namer',     # names objects with a box and a seed when the finder fails
-        'production',       # runs the chain and stops to look between steps
-        'table_tuner',      # turns words at the table into a flag change (optional)
+        'production',       # runs the chain and stops to look between steps (the caller: see seam.py)
+        'table_tuner',      # turns words at the table into a flag change (the caller too)
     ),
     'painter': (
         'paint_whole',      # a plate in one picture

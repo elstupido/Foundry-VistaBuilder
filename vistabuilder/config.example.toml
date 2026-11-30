@@ -32,6 +32,9 @@ key_env = "GOOGLE_API_KEY"      # a key is named by its environment variable and
 
 [provider.vitmatte]
 adapter = "vitmatte"
+run     = "direct"            # "direct" (the default) runs it here; "queue" hands every job of a call to
+# run   = "queue"             #   the command below in one request and waits: for a shared GPU
+# queue = "node /path/to/q.mjs"
 
 [provider.marigold]
 adapter = "marigold"
