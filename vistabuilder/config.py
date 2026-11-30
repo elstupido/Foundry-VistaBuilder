@@ -11,7 +11,8 @@ of provider, and it is the adapter that says which seats it can fill.
 # The seats, by family. The names are fixed: a file that names any other seat is refused.
 SEATS = {
     'intelligence': (
-        'art_director',     # writes the block-out script; signs off each plate
+        'art_director',     # writes the block-out script
+        'sign_off',         # accepts or sends back a painted plate
         'reviewer',         # reads a block-out or a plate and says what is wrong
         'prompt_writer',    # the painter's prompt from the drawing and its words (has a code path)
         'gate',             # accepts or refuses a return (has a code path; the look is the model's part)

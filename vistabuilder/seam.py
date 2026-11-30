@@ -21,7 +21,7 @@ The rules:
 
 Two seats are not called this way: production and table_tuner. The production agent is the caller: it runs the
 chain and stops to look. Those two are filled by whoever runs the toolkit; the config names them so the docs know
-who they are written for. The other 19 seats are below.
+who they are written for. The other 20 seats are below.
 """
 
 DONE, FAILED, REFUSED = 'done', 'failed', 'refused'
@@ -31,9 +31,12 @@ DONE, FAILED, REFUSED = 'done', 'failed', 'refused'
 # A name ending in ? is optional. 'same size as X' is checked by the stage after the call.
 SPEC = {
     # ---- intelligence
-    'art_director':   {'in': {'brief': 'text', 'references?': 'pictures', 'camera': 'json'},
+    'art_director':   {'in': {'brief': 'text', 'library': 'text', 'references?': 'pictures', 'review?': 'text'},
                        'out': {'blockout': 'script'},
-                       'rule': 'every place in feet through the camera; also asked to sign off a plate, as reviewer is'},
+                       'rule': 'library is blockout.py; the script picks its own cameras and gives every place in feet; review is the last draw read back'},
+    'sign_off':       {'in': {'plate': 'picture', 'blockout': 'picture', 'brief': 'text'},
+                       'out': {'verdict': 'json'},
+                       'rule': 'verdict is {accept: true or false, why}; meant for whoever fills art_director'},
     'reviewer':       {'in': {'picture': 'picture', 'brief': 'text'},
                        'out': {'review': 'text'},
                        'rule': 'what is wrong and what to change; not the provider that drew the picture'},
