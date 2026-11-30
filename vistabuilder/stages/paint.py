@@ -2,11 +2,18 @@
 
     python -m vistabuilder.stages.paint prompts VISTA [PLANE ...] [--dry]
     python -m vistabuilder.stages.paint paint   VISTA PLANE [--take N] [--style PICTURE] [--dry]
+    python -m vistabuilder.stages.paint signoff VISTA PLANE [--take N]
+    python -m vistabuilder.stages.paint prompts VISTA PLANE --after N
+    python -m vistabuilder.stages.paint look    VISTA
 
 prompts asks the prompt writer for each plane's prompt, in the block-out's own conversation when the same mind
 drew it, and writes VISTA/paint/PLANE-prompt.txt and PLANE-ground.txt (white, black or none). Read them.
 paint sends one plane's drawing and prompt to the painter and writes VISTA/paint/PLANE-tN-plate.png, with a look
 picture: the drawing above the return. One plane at a time, looked at before the next.
+signoff shows the art director a take beside the drawing and writes PLANE-tN-verdict.json: {accept, why}.
+prompts --after N has the prompt rewritten for the next take, given take N's look and its verdict.
+look stacks the newest take of every plane into VISTA/paint/stack-look.jpg with a rough cut (white ground keyed
+out, black ground added as light). It is for looking only: the real cut is the matte stage's.
 """
 import glob, json, os, sys
 from .. import config, seam
@@ -54,7 +61,7 @@ def paths(vista, plane):
     return d, os.path.join(d, 'paint', f'{plane}-drawing.png'), os.path.join(d, 'paint', f'{plane}-words.json')
 
 
-def prompts(vista, planes, dry=False):
+def prompts(vista, planes, dry=False, after=None):
     cfg = config.load(vista_file=os.path.join(vista, 'vista.toml'))
     d = draws(vista)[-1]
     with open(os.path.join(d, 'scene.json')) as f:
@@ -70,8 +77,15 @@ def prompts(vista, planes, dry=False):
     jobs = []
     for p in planes:
         _, drawing, words = paths(vista, p)
+        note, more = f'The plane is "{p}".\n\n' + FORM, []
+        if after:
+            tag = os.path.join(vista, 'paint', f'{p}-t{after}')
+            more = [tag + '-look.jpg', os.path.join(vista, 'paint', f'{p}-prompt.txt')] + [f for f in (tag + '-verdict.json',) if os.path.exists(f)]
+            note = (f'The plane is "{p}". Your prompt for it was painted: the look picture (given for context) shows the drawing above '
+                    f'and the painting below, and your prompt as sent and the verdict on it are given too. Write the prompt again '
+                    f'so the next take fixes what is wrong, changing only what needs it.\n\n' + FORM)
         jobs.append(seam.Job('prompt_writer', {'drawing': drawing, 'words': words}, {'prompt': os.path.join(vista, 'paint', f'{p}-prompt.raw.txt')},
-                             options={'note': f'The plane is "{p}".\n\n' + FORM, 'also_read': context}, carry=carry, tag=p))
+                             options={'note': note, 'also_read': context + more}, carry=carry, tag=p))
     got = seam.call(cfg, jobs, dry=dry)
     if dry:
         print('\n'.join(got)); return 0
@@ -92,6 +106,29 @@ def prompts(vista, planes, dry=False):
         with open(os.path.join(vista, 'paint', f'{j.tag}-ground.txt'), 'w') as f:
             f.write(ground + '\n')
     return 3 if bad else 0
+
+
+def signoff(vista, plane, take=1):
+    cfg = config.load(vista_file=os.path.join(vista, 'vista.toml'))
+    tag = os.path.join(vista, 'paint', f'{plane}-t{take}')
+    _, drawing, _ = paths(vista, plane)
+    carry_file, carry = os.path.join(vista, 'blockout', 'carry.txt'), None
+    if cfg.who('sign_off').provider == cfg.who('art_director').provider and os.path.exists(carry_file):
+        with open(carry_file) as f:
+            carry = f.read().strip() or None
+    note = (f'This is the plane "{plane}" of your block-out, painted alone on a plain ground. The plate must sit on the block-out: each '
+            'thing where it was drawn and the size it was drawn, because the figures\' size and the other planes are worked out from the '
+            'drawing. The look picture shows the drawing above and the painting below. Write the verdict as JSON: '
+            '{"accept": true or false, "why": "...", "change": ["what the next prompt must say differently", ...]}.')
+    job = seam.Job('sign_off', {'plate': tag + '-plate.png', 'blockout': drawing, 'brief': os.path.join(vista, 'brief.txt')},
+                   {'verdict': tag + '-verdict.json'}, options={'note': note, 'also_read': [tag + '-look.jpg']}, carry=carry, tag=f'{plane} take {take}')
+    r, = seam.call(cfg, [job])
+    print(r)
+    if r.state != seam.DONE:
+        return 3
+    with open(tag + '-verdict.json') as f:
+        print(f.read())
+    return 0
 
 
 def paint(vista, plane, take=1, style=None, dry=False):
@@ -119,17 +156,52 @@ def paint(vista, plane, take=1, style=None, dry=False):
     return 0
 
 
+def look(vista, width=4096):
+    import numpy as np
+    from PIL import Image
+    Image.MAX_IMAGE_PIXELS = None
+    with open(os.path.join(draws(vista)[-1], 'scene.json')) as f:
+        scene = json.load(f)
+    comp, used = None, []
+    for p in scene['planes']:
+        takes = sorted(glob.glob(os.path.join(vista, 'paint', f'{p["name"]}-t*-plate.png')), key=lambda f: int(f.rsplit('-t', 1)[1].split('-')[0]))
+        if not takes:
+            print('not painted yet:', p['name']); continue
+        with open(os.path.join(vista, 'paint', f'{p["name"]}-ground.txt')) as f:
+            ground = f.read().strip()
+        with Image.open(takes[-1]) as im:
+            a = np.asarray(im.convert('RGB').resize((width, round(width * im.height / im.width)), Image.LANCZOS)).astype(np.float32)
+        if comp is None:
+            comp = np.zeros_like(a)
+        if ground == 'none':
+            comp = a
+        elif ground == 'black':                                         # light: added, brightness is thickness
+            comp = np.clip(comp + a * 0.85, 0, 255)
+        else:                                                           # white: how far a pixel is from the ground
+            alpha = np.clip((255 - a.min(axis=2) - 14) / 34, 0, 1)[..., None]
+            comp = comp * (1 - alpha) + a * alpha
+        used.append(os.path.basename(takes[-1]))
+    out = os.path.join(vista, 'paint', 'stack-look.jpg')
+    Image.fromarray(comp.astype(np.uint8)).save(out, quality=90)
+    print('stacked', ', '.join(used), '->', out)
+    return 0
+
+
 if __name__ == '__main__':
     a = sys.argv[1:]
     dry = '--dry' in a
     opt = {}
-    for k in ('--take', '--style'):
+    for k in ('--take', '--style', '--after'):
         if k in a:
             i = a.index(k); opt[k] = a[i + 1]; del a[i:i + 2]
     a = [x for x in a if x != '--dry']
-    if len(a) < 2 or a[0] not in ('prompts', 'paint') or (a[0] == 'paint' and len(a) != 3):
+    if len(a) == 2 and a[0] == 'look':
+        sys.exit(look(os.path.abspath(a[1])))
+    if len(a) < 2 or a[0] not in ('prompts', 'paint', 'signoff') or (a[0] in ('paint', 'signoff') and len(a) != 3):
         print(__doc__); sys.exit(2)
     v = os.path.abspath(a[1])
     if a[0] == 'prompts':
-        sys.exit(prompts(v, a[2:], dry))
+        sys.exit(prompts(v, a[2:], dry, opt.get('--after')))
+    if a[0] == 'signoff':
+        sys.exit(signoff(v, a[2], int(opt.get('--take', 1))))
     sys.exit(paint(v, a[2], int(opt.get('--take', 1)), os.path.abspath(opt['--style']) if '--style' in opt else None, dry))
