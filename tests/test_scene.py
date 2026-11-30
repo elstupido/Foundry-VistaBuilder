@@ -26,7 +26,13 @@ class Band(unittest.TestCase):
         eye_row = 2048 - F * 10 / 40                      # 1536
         t = d['tokens']
         self.assertEqual(t['nearest'], {'elevation': 0, 'y': 2048, 'scale': 1})
-        self.assertEqual(t['farthest']['y'], round(eye_row + F * 10 / 160))
+        self.assertEqual(t['farthest']['y'], round(eye_row))          # the module's farthest.y is the horizon
+        # the module's own sum, row = farthest.y + (nearest.y - farthest.y) * scale, puts the far foot where the camera does
+        a = t['farthest']['scale'] * -t['farthest']['elevation'] / (1 - t['farthest']['scale'])
+        for depth in (0, 30, 60, 120):
+            scale = a / (depth + a)
+            row = t['farthest']['y'] + (t['nearest']['y'] - t['farthest']['y']) * scale
+            self.assertAlmostEqual(row, eye_row + F * 10 / (40 + depth), delta=1)
         self.assertEqual(t['farthest']['elevation'], -120)
         self.assertAlmostEqual(t['farthest']['scale'], 0.25)
         self.assertAlmostEqual(t['distancePixels'], F / 40)

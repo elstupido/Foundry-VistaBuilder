@@ -356,6 +356,7 @@ class Scene:
         """What falls out of the camera, as one dict. tokens and dimensions take the shape of the module's flags,
         so the scene builder copies them and nothing is typed twice:
           tokens      {nearest: {elevation, y, scale}, farthest: {elevation, y, scale}, distancePixels}: the band
+                      (farthest.y is the horizon's row, as the module reads it; the walk stops at farthest.elevation)
           dimensions  {canvas: {width, height}, view: {width, height}, initial: {x, y}}
           planes      [{name, distance_ft, elevation, walked, soft}] back to front; elevation is the layer's
                       Foundry elevation: 0 at the nearest walked row, minus the feet behind it, plus in front;
@@ -369,9 +370,15 @@ class Scene:
         cam = self._cam(None)
         wp = next(p for p in self.planes if p.walked)
         near, far = wp.distance_ft, float(wp.far_ft)
-        tokens = {'nearest': {'elevation': 0, 'y': round(cam.project(0, 0, near)[1]), 'scale': 1},
-                  'farthest': {'elevation': round(near - far, 2), 'y': round(cam.project(0, 0, far)[1]),
-                               'scale': round(cam.px_per_ft(far) / cam.px_per_ft(near), 4)},
+        # The module puts a token at row  farthest.y + (nearest.y - farthest.y) * scale  (ars-vistas getElevationY):
+        # farthest.y is the row where the scale reaches nothing, the horizon, not the row of the farthest walked
+        # foot. Written as the far foot's row (the Coca Fields, first scene) every token behind the front row
+        # stands too high and the walk runs on to a speck. farthest.elevation and scale say where the walk stops.
+        y_near, y_far = cam.project(0, 0, near)[1], cam.project(0, 0, far)[1]
+        shrink = cam.px_per_ft(far) / cam.px_per_ft(near)
+        vanish = (y_far - shrink * y_near) / (1 - shrink) if shrink < 1 else y_far      # a section's band is flat
+        tokens = {'nearest': {'elevation': 0, 'y': round(y_near), 'scale': 1},
+                  'farthest': {'elevation': round(near - far, 2), 'y': round(vanish), 'scale': round(shrink, 4)},
                   'distancePixels': round(cam.px_per_ft(near), 2)}
         vw = min(self.W, round(self.H * self.view_aspect))
         things = {}
