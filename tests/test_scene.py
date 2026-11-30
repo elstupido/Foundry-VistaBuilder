@@ -7,6 +7,11 @@ CLASSES = {'sky': ((20, 30, 60), 30), 'earth': ((150, 70, 40), 110), 'stone': ((
            'leaf': ((40, 120, 60), 60), 'mist': ((220, 220, 240), 180)}
 
 
+def get(path):
+    with open(path) as f:
+        return json.load(f)
+
+
 def scene(plate=(1024, 256)):
     s = Scene(plate, CLASSES, [Plane('sky', 2000), Plane('ground', 40, walked=True, far_ft=160), Plane('mist', 60, soft=True),
                                Plane('near', 20)])
@@ -95,9 +100,9 @@ class Pictures(unittest.TestCase):
             tx, ty = (round(v) for v in cam.project(-40, 0, 55))             # earth under the half-strength wash
             self.assertEqual(clean.getpixel((tx, ty)), (85, 50, 50))
             self.assertEqual(lay.getpixel((tx, ty)), 85)                      # a wash leaves the plane picture alone
-            words = [w['word'] for w in json.load(open(os.path.join(out, 'paint/ground-words.json')))]
+            words = [w['word'] for w in get(os.path.join(out, 'paint/ground-words.json'))]
             self.assertEqual(words, ['red earth', 'stone well'])              # the bucket's word is not sent to the painter
-            d = json.load(open(os.path.join(out, 'scene.json')))
+            d = get(os.path.join(out, 'scene.json'))
             self.assertEqual([t['part'] for t in d['things']], ['sky', 'court', 'well', 'mist'])
             self.assertTrue(d['things'][3]['soft'])
 

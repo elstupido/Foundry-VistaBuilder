@@ -23,8 +23,9 @@ animate      = "none"           # "none" switches off a seat that is optional; "
 adapter = "claude-cli"          # the adapter, not this file, says which seats it can fill
 
 [provider.neon]
-adapter = "ai-bridge"
-url     = "http://localhost:8796"
+adapter = "ai-bridge"           # a model run as a one-off job in a folder, through an ai-bridge
+cmd     = ["/path/to/python", "/path/to/bridge_call.py"]
+model   = "gemini-4-neon-high"
 
 [provider.google]
 adapter = "google-image"
