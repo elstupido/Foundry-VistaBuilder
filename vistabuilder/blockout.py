@@ -91,7 +91,7 @@ class Scene:
         raise NotImplementedError
 
     # shapes: every point in feet; plane and cls are names from the lists above; word is what the painter is told.
-    # A shape with no camera named is drawn through the camera whose region it falls in.
+    # A shape with no camera named is drawn through the first camera added.
     def poly(self, plane, cls, points, word=None, at=None, hatch=False, told=True, camera=None):
         """told=False keeps the word on the labelled picture and out of the painter's drawing: a word beside a small
         thing on open ground gets painted as lettering."""
