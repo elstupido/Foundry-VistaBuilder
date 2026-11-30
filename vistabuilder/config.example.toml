@@ -1,0 +1,47 @@
+# Contract 3: the config file. Settled 2026-11-29. Read by vistabuilder/config.py.
+#
+# A seam asks "who fills me?". The answer is looked for in this order and the first one found wins:
+#   1. the vista's own file (vista.toml beside its block-out script), [seams]
+#   2. the user's file, [seams]
+#   3. the vista's own file, [defaults]
+#   4. the user's file, [defaults]
+#   5. built in: the seat's code path, where it has one
+# Both files have this same format. A seat nobody fills fails by name, saying each place that was looked in.
+
+[defaults]                      # set once: every seat in a family takes the first provider on its list that can do it
+intelligence = ["claude"]
+painter      = ["google"]
+matter       = ["vitmatte", "marigold"]
+
+[seams]                         # one seat at a time; the rest still inherit
+art_director = "neon"
+reviewer     = "neon"
+upscale      = { provider = "seedvr2", scale = 2 }      # a table carries options for that seat's provider
+table_tuner  = "none"           # "none" switches off a seat that is optional; "code" asks for the built-in path
+
+[provider.claude]               # how to reach each provider. adapter names the code that speaks to it;
+adapter = "claude-cli"          # the adapter, not this file, says which seats it can fill
+
+[provider.neon]
+adapter = "ai-bridge"
+url     = "http://localhost:8796"
+
+[provider.google]
+adapter = "google-image"
+key_env = "GOOGLE_API_KEY"      # a key is named by its environment variable and never written in this file
+
+[provider.vitmatte]
+adapter = "vitmatte"
+
+[provider.marigold]
+adapter = "marigold"
+
+[provider.seedvr2]
+adapter = "seedvr2"
+
+# A user who has Claude and nothing else writes only:
+#   [defaults]
+#   intelligence = ["claude"]
+#   [provider.claude]
+#   adapter = "claude-cli"
+# Every intelligence seat is then filled; the painter and matter seats with no code path fail by name.
