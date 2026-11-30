@@ -444,12 +444,12 @@ class Scene:
         val.save(os.path.join(outdir, 'blockout-values.png')); small(val, 'blockout-values-small.jpg')
 
         f_mid, d = font(32), ImageDraw.Draw(sem)
-        for s in self.shapes:
-            if s['word']:
-                d.text(s['at'], s['word'], font=f_mid, fill=(255, 255, 255), anchor='mm', stroke_width=max(2, round(3 * k)), stroke_fill=(0, 0, 0))
         for x, y, h in self.figures:
             d.rounded_rectangle([x - h * 0.14, y - h * 0.86, x + h * 0.14, y], radius=max(1, int(h * 0.1)), fill=(235, 50, 50), outline=(90, 0, 0), width=max(1, round(3 * k)))
             d.ellipse([x - h * 0.09, y - h, x + h * 0.09, y - h * 0.82], fill=(235, 50, 50), outline=(90, 0, 0), width=max(1, round(3 * k)))
+        for s in self.shapes:
+            if s['word']:
+                d.text(s['at'], s['word'], font=f_mid, fill=(255, 255, 255), anchor='mm', stroke_width=max(2, round(3 * k)), stroke_fill=(0, 0, 0))
         names, cols = list(self.classes), 5
         per = math.ceil(len(names) / cols)
         leg = round((per * 41 + 24) * k)
