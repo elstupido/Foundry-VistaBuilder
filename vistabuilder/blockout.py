@@ -358,7 +358,8 @@ class Scene:
           tokens      {nearest: {elevation, y, scale}, farthest: {elevation, y, scale}, distancePixels}: the band
           dimensions  {canvas: {width, height}, view: {width, height}, initial: {x, y}}
           planes      [{name, distance_ft, elevation, walked, soft}] back to front; elevation is the layer's
-                      Foundry elevation: 0 at the nearest walked row, minus the feet behind it, plus in front
+                      Foundry elevation: 0 at the nearest walked row, minus the feet behind it, plus in front;
+                      the walked plane, a floor, sits a foot behind everything that draws over it
           things      [{part, planes, classes, soft, box}]: each part as drawn, with its box in plate pixels. This
                       is what the matte planner seat reads. It is not the matte spec: that seat writes it.
           cameras     each camera as it was given, so a later stage can project a point the same way
@@ -389,9 +390,18 @@ class Scene:
         return {'plate': {'width': self.W, 'height': self.H}, 'tokens': tokens,
                 'dimensions': {'canvas': {'width': self.W, 'height': self.H}, 'view': {'width': vw, 'height': self.H},
                                'initial': {'x': self.W // 2, 'y': self.H // 2}},
-                'planes': [{'name': p.name, 'distance_ft': p.distance_ft, 'elevation': round(near - p.distance_ft, 2),
-                            'walked': p.walked, 'soft': p.soft} for p in self.planes],
+                'planes': self._layers(near, far),
                 'things': list(things.values()), 'cameras': {n: c.given() for n, c in self.cameras.items()}, 'light': self.light}
+
+    def _layers(self, near, far):
+        """Each plane's Foundry elevation: 0 at the nearest walked row, minus the feet behind it, plus in front.
+        The walked plane is a floor, not a thing that stands at one depth: every token and everything painted
+        after it must draw over it, so it sits a foot behind the farthest of them."""
+        out = [{'name': p.name, 'distance_ft': p.distance_ft, 'elevation': round(near - p.distance_ft, 2), 'walked': p.walked,
+                'soft': p.soft} for p in self.planes]
+        i = next(i for i, p in enumerate(self.planes) if p.walked)
+        out[i]['elevation'] = round(min([near - far] + [o['elevation'] for o in out[i + 1:]]) - 1, 2)
+        return out
 
     def render(self, outdir):
         """Writes the block-out into outdir:

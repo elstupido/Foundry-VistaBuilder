@@ -33,7 +33,7 @@ class Band(unittest.TestCase):
 
     def test_plane_elevations(self):
         e = {p['name']: p['elevation'] for p in scene().describe()['planes']}
-        self.assertEqual(e, {'sky': -1960, 'ground': 0, 'mist': -20, 'near': 20})
+        self.assertEqual(e, {'sky': -1960, 'ground': -121, 'mist': -20, 'near': 20})     # the floor: a foot behind the farthest token (-120)
 
     def test_view_and_canvas(self):
         d = scene((8192, 2048)).describe()['dimensions']
