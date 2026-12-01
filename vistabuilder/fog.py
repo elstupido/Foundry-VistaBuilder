@@ -5,6 +5,7 @@ feet into the module's pixels. An empty file is fog with every default.
 
     reveal_ft   = 14                 # how far a token uncovers to each side of itself
     feather_ft  = 3                  # how soft the edge of the uncovered part is
+    fade_s      = 1.5                # how long newly seen ground takes to clear; 0 opens it at once
     enter       = "view"             # where the party starts, so that much is uncovered when the scene opens:
                                      #   "view" (the middle of the opening view), "left", "middle", "right",
                                      #   or feet from the plate's left edge at the front of the walk
@@ -19,7 +20,8 @@ feet into the module's pixels. An empty file is fog with every default.
 
 What the module does with it (ars-vistas.mjs, "The vista fog", read 2026-12-01): a vista is seen as columns, so
 the fog covers columns. flags.fog.spans [[x0, x1], ...] in canvas pixels are uncovered; a revealer uncovers radius
-pixels to each side of its x when it is placed, moved or shown; feather pixels soften each edge. The GM's client
+pixels to each side of its x when it is placed, moved or shown; feather pixels soften each edge; newly seen
+ground clears over fadeMs (1500 when left out, ars-vistas 0.62.3). The GM's client
 writes the spans, so a GM must be in the world for the fog to open. Foundry's own token vision is not used and
 stays off on the scene. To cover a vista again, write fog.spans afresh.
 """
@@ -27,7 +29,7 @@ import os, tomllib
 from .blockout import band
 
 FILE = 'fog.toml'
-KEYS = {'reveal_ft', 'feather_ft', 'enter', 'revealers', 'gm_alpha', 'animate', 'vignette', 'pattern', 'grunge', 'grunge_power'}
+KEYS = {'reveal_ft', 'feather_ft', 'fade_s', 'enter', 'revealers', 'gm_alpha', 'animate', 'vignette', 'pattern', 'grunge', 'grunge_power'}
 RADIUS_PX, FEATHER_PX = 1000, 400            # the module's own defaults, used when a length is left out
 
 
@@ -71,6 +73,10 @@ def block(scene, fog):
         if not (isinstance(fog['revealers'], list) and fog['revealers'] and all(isinstance(n, str) for n in fog['revealers'])):
             raise ValueError('fog: revealers is a list of token or actor names; leave it out for every token a player owns')
         out['revealers'] = fog['revealers']
+    if 'fade_s' in fog:
+        if not fog['fade_s'] >= 0:
+            raise ValueError('fog: fade_s is 0 or more seconds')
+        out['fadeMs'] = round(fog['fade_s'] * 1000)
     for mine, theirs in (('vignette', 'vignetteColor'), ('pattern', 'seamless'), ('grunge', 'grunge'), ('grunge_power', 'grungePower')):
         if mine in fog:
             out[theirs] = fog[mine]

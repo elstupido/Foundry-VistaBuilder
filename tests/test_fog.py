@@ -19,6 +19,9 @@ class Block(unittest.TestCase):
         self.assertEqual(b['spans'], [[4096 - 1027, 4096 + 1027]])                 # uncovered round the opening view
         self.assertEqual((b['gmAlpha'], b['animateFog']), (0.5, True))
         self.assertNotIn('revealers', b)                                           # left out: every token a player owns
+        self.assertNotIn('fadeMs', b)                                              # left out: the module's own 1.5 s
+        self.assertEqual(fog.block(SCENE, {'fade_s': 2.5})['fadeMs'], 2500)
+        self.assertEqual(fog.block(SCENE, {'fade_s': 0})['fadeMs'], 0)             # opens at once
 
     def test_an_empty_file_is_the_modules_defaults(self):
         b = fog.block(SCENE, {})
