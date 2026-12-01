@@ -19,13 +19,13 @@ class Block(unittest.TestCase):
         self.assertEqual(b['spans'], [[4096 - 1027, 4096 + 1027]])                 # uncovered round the opening view
         self.assertEqual((b['gmAlpha'], b['animateFog']), (0.5, True))
         self.assertNotIn('revealers', b)                                           # left out: every token a player owns
-        self.assertNotIn('fadeMs', b)                                              # left out: the module's own 1.5 s
+        self.assertEqual(b['fadeMs'], 1500)                                        # left out: 1.5 s
         self.assertEqual(fog.block(SCENE, {'fade_s': 2.5})['fadeMs'], 2500)
         self.assertEqual(fog.block(SCENE, {'fade_s': 0})['fadeMs'], 0)             # opens at once
 
-    def test_an_empty_file_is_the_modules_defaults(self):
+    def test_nothing_said_is_the_coca_fields_fog(self):
         b = fog.block(SCENE, {})
-        self.assertEqual((b['radius'], b['feather']), (1000, 400))
+        self.assertEqual((b['radius'], b['feather'], b['fadeMs']), (1027, 220, 1500))        # 14 ft, 3 ft, 1.5 s
 
     def test_where_the_party_enters(self):
         self.assertEqual(fog.block(SCENE, {'reveal_ft': 14, 'enter': 'left'})['spans'], [[794, 2848]])     # the leftmost view's middle
@@ -72,11 +72,23 @@ class Stage(unittest.TestCase):
             self.assertEqual(flags_stage.build(d, path), 0)
             self.assertEqual(self.read(path)['fog']['radius'], 1027)
 
-    def test_no_fog_file_no_fog(self):
+    def test_no_fog_file_still_fog(self):                       # his rule: fog unless the user asks for none
         with tempfile.TemporaryDirectory() as d:
             path = self.vista(d)
             flags_stage.build(d, path)
+            self.assertEqual(self.read(path)['fog'], fog.block(SCENE, {}))
+
+    def test_asking_for_none(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = self.vista(d, 'fog = false\n')
+            flags_stage.build(d, path)
             self.assertNotIn('fog', self.read(path))
+
+    def test_a_file_changes_only_what_it_names(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = self.vista(d, 'reveal_ft = 20\n')
+            flags_stage.build(d, path)
+            self.assertEqual((self.read(path)['fog']['radius'], self.read(path)['fog']['feather']), (1467, 220))
 
     def test_an_unknown_key_is_refused(self):
         with tempfile.TemporaryDirectory() as d:
