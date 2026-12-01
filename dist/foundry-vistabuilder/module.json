@@ -1,0 +1,25 @@
+{
+  "id": "foundry-vistabuilder",
+  "title": "Foundry VistaBuilder",
+  "description": "Side-view vista scenes: painted layers at their depths, tokens that walk into the picture and shrink with it, fog of war by columns.",
+  "version": "0.63.2",
+  "compatibility": {
+    "minimum": "13",
+    "verified": "14"
+  },
+  "authors": [
+    {
+      "name": "elstupido",
+      "url": "https://github.com/elstupido"
+    }
+  ],
+  "esmodules": [
+    "scripts/ars-vistas.mjs"
+  ],
+  "documentTypes": {
+    "RegionBehavior": {
+      "stair": {}
+    }
+  },
+  "url": "https://github.com/elstupido/Foundry-VistaBuilder"
+}
