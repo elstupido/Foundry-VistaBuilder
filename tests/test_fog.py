@@ -18,6 +18,10 @@ class Block(unittest.TestCase):
         self.assertEqual((b['radius'], b['feather']), (1027, 220))                 # 14 and 3 ft at 73.33 px a foot
         self.assertEqual(b['spans'], [[4096 - 1027, 4096 + 1027]])                 # uncovered round the opening view
         self.assertEqual((b['gmAlpha'], b['animateFog']), (0.5, True))
+        self.assertEqual(b['mode'], 'shared')                                      # Foundry's Exploration Mode, set by the scene builder
+        self.assertEqual(fog.block(SCENE, {'mode': 'individual'})['mode'], 'individual')
+        with self.assertRaisesRegex(ValueError, 'fog = false'):
+            fog.block(SCENE, {'mode': 'none'})
         self.assertNotIn('revealers', b)                                           # left out: every token a player owns
         self.assertEqual(b['fadeMs'], 1500)                                        # left out: 1.5 s
         self.assertEqual(fog.block(SCENE, {'fade_s': 2.5})['fadeMs'], 2500)
