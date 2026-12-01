@@ -1,5 +1,5 @@
 /**
- * ars-tiltshift: the tilt-shift camera on a scene, as a screen filter. A sharp horizontal
+ * vb-tiltshift: the tilt-shift camera on a scene, as a screen filter. A sharp horizontal
  * band across the screen and a blur that grows above and below it, so a city seen from a
  * tilted camera reads as a model. Our own code.
  *
@@ -14,7 +14,7 @@
  * group and stay sharp. The band is measured on the screen, not the map, so it stays put
  * while the view scrolls and zooms. Writing or clearing the flag takes effect at once.
  * The flag is in the vistabuilder-fx namespace, not foundry-vistabuilder: any flag under foundry-vistabuilder makes
- * the scene a vista (ars-vistas.mjs, managedScenes), with its elevation-as-depth tokens.
+ * the scene a vista (vistabuilder.mjs, managedScenes), with its elevation-as-depth tokens.
  */
 
 const FLAG = "tiltShift";

@@ -7,9 +7,9 @@
  *   formOf(actor)       the form an actor wears now: { name: null }, its own
  *   formWalk(document)  the walk clip of the form a token wears: none
  *   change(actor, name) change form: refused, unless it is asked to be what it already is
- * The clips flying uses are in ars-clips.mjs and are passed on from here, as they are in the private module.
+ * The clips flying uses are in vb-clips.mjs and are passed on from here, as they are in the private module.
  */
-import { clipFile, clipSeconds, clipTexture, fitClip } from "./ars-clips.mjs";
+import { clipFile, clipSeconds, clipTexture, fitClip } from "./vb-clips.mjs";
 
 export { clipFile, clipSeconds, clipTexture, fitClip };
 

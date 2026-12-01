@@ -14,12 +14,17 @@
     }
   ],
   "esmodules": [
-    "scripts/ars-vistas.mjs"
+    "scripts/vistabuilder.mjs"
   ],
   "documentTypes": {
     "RegionBehavior": {
       "stair": {}
     }
   },
-  "url": "https://github.com/elstupido/Foundry-VistaBuilder"
+  "url": "https://github.com/elstupido/Foundry-VistaBuilder",
+  "manifest": "https://raw.githubusercontent.com/elstupido/Foundry-VistaBuilder/master/dist/foundry-vistabuilder/module.json",
+  "download": "https://github.com/elstupido/Foundry-VistaBuilder/raw/v0.63.2/dist/foundry-vistabuilder.zip",
+  "readme": "https://github.com/elstupido/Foundry-VistaBuilder#readme",
+  "bugs": "https://github.com/elstupido/Foundry-VistaBuilder/issues",
+  "license": "https://github.com/elstupido/Foundry-VistaBuilder/blob/master/LICENSE"
 }

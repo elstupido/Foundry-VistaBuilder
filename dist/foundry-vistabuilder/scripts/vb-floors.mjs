@@ -1,5 +1,5 @@
 /**
- * ars-floors: the floors of a vista and the one a token is over.
+ * vb-floors: the floors of a vista and the one a token is over.
  * Our own code. His order 2026-11-28, on the Gigantic Waterfall cutout: "we have an upper band whose bottom is
  * the horizontal line that separates the above from the below, we have a hole in the center that falls down to
  * a band below", "I want flying tokens to work as expected", and of the code: "I WANT ALL VISTAS TO USE THE SAME
@@ -19,7 +19,7 @@
  *     through a floor, and lands on whichever floor is under it when it lands;
  *   a vista with one band and no holes has one floor, and nothing about it changes.
  *
- * This file is the arithmetic only, so it runs outside Foundry (tools/foundry/test-ars-floors.mjs). The vista
+ * This file is the arithmetic only, so it runs outside Foundry (tools/foundry/test-vb-floors.mjs). The vista
  * manager makes the candidate floors: where the token would stand on each band, at its own column and depth.
  */
 

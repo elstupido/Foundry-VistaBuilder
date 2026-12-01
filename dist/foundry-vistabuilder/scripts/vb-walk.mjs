@@ -1,5 +1,5 @@
 /**
- * ars-walk: a token's walk cycle plays only while it moves.
+ * vb-walk: a token's walk cycle plays only while it moves.
  * Our own code. His ask, 2026-10-01: "I want the token to animate only when its moving"
  * (Yappan's scuttle loop).
  *
@@ -11,7 +11,7 @@
  *    Foundry animates its position or elevation, and the still comes back IDLE_MS after the last
  *    moving frame. His words 2026-11-04: "ANIMATION IS NOT TOKEN IMAGE": the fairy city NPCs wore
  *    their 512 px H3 clips, scaled up four times, as their pictures, and stood blurred on frame 1.
- *    ars-action.mjs gives the mesh back token.texture after an action, so actions end on the
+ *    vb-action.mjs gives the mesh back token.texture after an action, so actions end on the
  *    still too. TokenLightShader reads mesh.texture every frame, so the lighting follows.
  *
  * 2. The older way: flag foundry-vistabuilder.walkCycle true and the token's picture is the walk video.
@@ -22,8 +22,8 @@
  * It runs on every scene, vista or not, since it hooks core events rather than the vista token class.
  */
 
-import { flightVideo, isFlying } from "./ars-fly.mjs";
-import { formWalk } from "./ars-shapes.mjs";
+import { flightVideo, isFlying } from "./vb-fly.mjs";
+import { formWalk } from "./vb-shapes.mjs";
 
 const MODULE = "foundry-vistabuilder";
 
@@ -34,7 +34,7 @@ const IDLE_MS = 180;
  * The loop a dragged token with no walk is timed by, in milliseconds: the length of every walk
  * loop made so far (assets/cast/walks, 28 clips, each 2.292 s). His players, 2026-11-28: dragged
  * tokens "seem to teleport". On a vista a move that changes depth is given the time of one key
- * press however far it goes (ars-vistas.mjs #preMoveToken), and nearly every drag changes depth;
+ * press however far it goes (vistabuilder.mjs #preMoveToken), and nearly every drag changes depth;
  * a walker was spared by its whole loop. His words: "make it so long drags take at least as long
  * as they would have if they had a walk animation".
  */
@@ -48,7 +48,7 @@ const clips = new WeakMap();
 
 /**
  * The path of a token's walk clip apart from its picture: the token's flag first, then the walk of the shape
- * it wears (ars-shapes.mjs forms.<name>.walk), else its actor's.
+ * it wears (vb-shapes.mjs forms.<name>.walk), else its actor's.
  */
 function walkPath(token) {
   const doc = token.document;
@@ -101,7 +101,7 @@ function walkVideo(token) {
   return game.video.getVideoSource(token.texture) ?? null;
 }
 
-/** The video a token moves with, once it is loaded: in the air its flying clip (ars-fly.mjs), else its walk either way. */
+/** The video a token moves with, once it is loaded: in the air its flying clip (vb-fly.mjs), else its walk either way. */
 function cycleVideo(token) {
   return flightVideo(token) ?? clipFor(token)?.clip?.video ?? walkVideo(token);
 }
@@ -120,7 +120,7 @@ export function loopMs(token) {
  * Waterfall's mouth: "the fall, its instant it should use the same movement rules as the rest of token movement
  * - i.e. it should take as long as one animation loop". It is its own movement action, "fall", so Foundry gives
  * it this time on every client: a move's time is otherwise worked out from its distance, and a vista counts a
- * walker's change of row as none (ars-vistas.mjs _getAnimationDuration), which is what made the fall instant.
+ * walker's change of row as none (vistabuilder.mjs _getAnimationDuration), which is what made the fall instant.
  */
 export const FALL_ACTION = "fall";
 
@@ -209,7 +209,7 @@ Hooks.on("refreshToken", (token, flags) => {
   if ( !(flags.refreshPosition || flags.refreshElevation) || !token.animationContexts?.size ) {
     return;
   }
-  // In flight the token wears its flight clips (ars-fly.mjs): no walk.
+  // In flight the token wears its flight clips (vb-fly.mjs): no walk.
   if ( isFlying(token.document) ) {
     return;
   }
@@ -219,7 +219,7 @@ Hooks.on("refreshToken", (token, flags) => {
     if ( !clip || !token.mesh || token.destroyed ) {
       return;
     }
-    // An action clip on the mesh (ars-action.mjs) is left showing; the walk plays on unseen.
+    // An action clip on the mesh (vb-action.mjs) is left showing; the walk plays on unseen.
     if ( token.mesh.texture === token.texture ) {
       token.mesh.texture = clip.texture;
     }

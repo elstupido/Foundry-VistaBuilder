@@ -39,7 +39,7 @@
  *   colorA, colorB, colorHot   [r, g, b]: a mote's colour runs A to B, and Hot is its brightest core
  *   edgeFade     px over which the motes fade out at the mesh's edges, so its outline never shows
  *   seed         any number: another throw of the same motes
- * In a vista's band (the mesh entry's "band", read by arsApplyMeshes in ars-shaders.mjs; his words 2026-11-29: "I
+ * In a vista's band (the mesh entry's "band", read by arsApplyMeshes in vb-shaders.mjs; his words 2026-11-29: "I
  * WANT THE SHADERS TO CONSIDER THE BAND", "make a family that use the band and understand occlusion in our
  * vistas"). The entry becomes "sheets" sheets of motes (default 3), each standing at its own depth in the band:
  *   - its motes, their spacing, roaming and wind are scaled as a token is at that depth (bandScale);
@@ -65,7 +65,7 @@
  * when a source is given. "layers": 1 is the cheap setting.
  */
 
-import { ARS_SHADERS, BaseGeometryShader, VistaGLSL } from "./ars-shaders.mjs";
+import { ARS_SHADERS, BaseGeometryShader, VistaGLSL } from "./vb-shaders.mjs";
 
 /** The angle between one layer and the next, in radians (the golden angle: no two layers line up). */
 const LAYER_TURN = 2.399963;

@@ -43,7 +43,7 @@
  *                                          //   band draws over it, so it shows at any depth
  *       holes: [{points: [[x, y], ...]}]   // optional (0.61.0): outlines in canvas px drawn on this
  *                                          //   band's floor where there is none; a token there is
- *                                          //   over the next floor down (ars-floors.mjs)
+ *                                          //   over the next floor down (vb-floors.mjs)
  *     },
  *     dimensions: {                        // view constraint (optional)
  *       canvas: {width: 5500, height: 2692},
@@ -137,18 +137,18 @@
  * the ground plane and never faster.
  */
 
-import { ARS_SHADERS } from "./ars-shaders.mjs";
+import { ARS_SHADERS } from "./vb-shaders.mjs";
 import "./fx-shrine.mjs";
-import "./ars-transitions.mjs";
-import { FALL_ACTION } from "./ars-walk.mjs";
-import "./ars-action.mjs";
-import "./ars-tiltshift.mjs";
-import "./ars-minimap.mjs";
-import "./ars-shapes.mjs";
+import "./vb-transitions.mjs";
+import { FALL_ACTION } from "./vb-walk.mjs";
+import "./vb-action.mjs";
+import "./vb-tiltshift.mjs";
+import "./vb-minimap.mjs";
+import "./vb-shapes.mjs";
 import "./fx-motes.mjs";
 import "./fx-waterfall.mjs";
-import { canFly, fall, flightMoveAllowed, flightOf, isFlying, toggleFlight } from "./ars-fly.mjs";
-import { firstFloorUnder, overHole } from "./ars-floors.mjs";
+import { canFly, fall, flightMoveAllowed, flightOf, isFlying, toggleFlight } from "./vb-fly.mjs";
+import { firstFloorUnder, overHole } from "./vb-floors.mjs";
 
 const MODULE = "foundry-vistabuilder";
 
@@ -340,7 +340,7 @@ const VistaTokenMixin = Token => class VistaToken extends Token {
 
   /** @override */
   _getDragWaypointPosition(current, changes, _options) {
-    // In the air (ars-fly.mjs) the depth stays and the drag sets the height.
+    // In the air (vb-fly.mjs) the depth stays and the drag sets the height.
     if ( isFlying(this.document) ) {
       const elevation = this.document._source.elevation;
       const x = (changes.x === undefined) ? current.x
@@ -363,7 +363,7 @@ const VistaTokenMixin = Token => class VistaToken extends Token {
   /** @override */
   _getShiftedPosition(dx, dy, _dz) {
     const {x: x0, y: y0, elevation: e0} = this.document._source;
-    // In the air (ars-fly.mjs) the depth stays: W and S move the flyer up and down the screen by the step
+    // In the air (vb-fly.mjs) the depth stays: W and S move the flyer up and down the screen by the step
     // a walker's W and S move it on a projective band (DEPTH_STEP_GRID of a grid square; a whole token
     // height a press took Xam from the ground to the top of the scene in one), A and D a token width across.
     if ( isFlying(this.document) ) {
@@ -546,7 +546,7 @@ const VistaTokenMixin = Token => class VistaToken extends Token {
    */
   _refreshShader() {
     const maps = this.#litMaps;
-    // A change or flight clip in a frame bigger than the picture (ars-shapes.mjs fitClip) is not the picture
+    // A change or flight clip in a frame bigger than the picture (vb-shapes.mjs fitClip) is not the picture
     // the maps were made from: stretched over the frame they shaded the figure as one half again as big.
     const framed = this.mesh?.arsPadded && (this.mesh.arsPadded.texture === this.mesh.texture);
     if ( !maps || framed || this.hasDynamicRing || !active?.litTokens ) return super._refreshShader();
@@ -575,7 +575,7 @@ const VistaTokenMixin = Token => class VistaToken extends Token {
     const scale = active.getElevationScale(midElevation, this.document._source.level);
     const xFactor = canvas.dimensions.distancePixels / (scale * vdp);
     const dx = from.x - (to.x ?? from.x);
-    // A walker's y is a projection of its depth; a flyer's (ars-fly.mjs) is its height, a distance like dx.
+    // A walker's y is a projection of its depth; a flyer's (vb-fly.mjs) is its height, a distance like dx.
     const dy = isFlying(this.document) ? from.y - (to.y ?? from.y) : 0;
     return super._getAnimationDuration(from, {
       ...to,
@@ -604,7 +604,7 @@ const VistaTokenMixin = Token => class VistaToken extends Token {
    * @override
    */
   get center() {
-    // ars-transitions reads the centre in canvasTearDown, after this vista's
+    // vb-transitions reads the centre in canvasTearDown, after this vista's
     // teardown has cleared `active` (his console, 2026-09-29)
     if ( !active ) return super.center;
     const {height} = this.document.getSize();
@@ -748,7 +748,7 @@ const VistaTokenMixin = Token => class VistaToken extends Token {
     const filters = (this.mesh.filters ?? []).filter(f => f !== this.#pop);
     if ( cfg ) {
       this.#pop ??= new TokenPopFilter(this.mesh);
-      // The contact shadow lies at the feet: a token in the air (ars-fly.mjs) has none.
+      // The contact shadow lies at the feet: a token in the air (vb-fly.mjs) has none.
       this.#pop.configure(isFlying(this.document) ? {...cfg, shadow: 0} : cfg);
       filters.push(this.#pop);
     }
@@ -787,7 +787,7 @@ class TokenPopFilter extends PIXI.Filter {
 
   apply(filterManager, input, output, clearMode, currentState) {
     const b = this.mesh.getBounds();
-    // A clip in a frame bigger than the token's picture (ars-shapes.mjs fitClip): the shadow keeps the
+    // A clip in a frame bigger than the token's picture (vb-shapes.mjs fitClip): the shadow keeps the
     // picture's width and lies at the picture's bottom inside the frame, not the frame's.
     const padded = this.mesh.arsPadded;
     const pad = (padded && (padded.texture === this.mesh.texture)) ? padded.pad : 1;
@@ -2214,7 +2214,7 @@ class ArsVistaManager extends foundry.canvas.SceneManager {
   }
 
   /**
-   * The floors of the scene under a token's column and depth (ars-floors.mjs): where it would stand on each
+   * The floors of the scene under a token's column and depth (vb-floors.mjs): where it would stand on each
    * level's band, less the bands that are holed there. A vista with one band has one floor. A flat band has no
    * ground line of its own, so on it a flyer's floor is the y it took off from (flag foundry-vistabuilder.flight.ground)
    * and a walker's is where it stands.
@@ -2252,7 +2252,7 @@ class ArsVistaManager extends foundry.canvas.SceneManager {
   }
 
   /**
-   * Where a token in the air (ars-fly.mjs) is, asked for a height y at column x: its depth, and so its size,
+   * Where a token in the air (vb-fly.mjs) is, asked for a height y at column x: its depth, and so its size,
    * stay as they are, and its feet run from the ground under it up to where its head meets the top of the
    * scene. Its level is left alone in the air; landing gives it the level of the floor it lands on.
    */
@@ -2264,9 +2264,9 @@ class ArsVistaManager extends foundry.canvas.SceneManager {
   }
 
   /**
-   * The fall of a token to the ground under it (ars-fly.mjs fall): straight down, and onto that floor's level
+   * The fall of a token to the ground under it (vb-fly.mjs fall): straight down, and onto that floor's level
    * when it is another's. It is the movement action "fall", which lasts one loop of the token's animation
-   * (ars-walk.mjs). Let through preMoveToken as the module's own move.
+   * (vb-walk.mjs). Let through preMoveToken as the module's own move.
    */
   fallTo(document, ground) {
     this.#handovers.add(document.id);
@@ -2896,12 +2896,12 @@ class ArsVistaManager extends foundry.canvas.SceneManager {
     }
 
     // Prefer the actor portrait to the prototype token art unless customized.
-    // A walk cycle (ars-walk.mjs) keeps its video: the portrait is a still. So does any other video token, an idle
+    // A walk cycle (vb-walk.mjs) keeps its video: the portrait is a still. So does any other video token, an idle
     // loop (Blood Moon, 2026-11-04: placed, she wore her still portrait, so she neither moved nor took her lit maps,
     // which name the clip).
     const walk = document.getFlag(MODULE, "walkCycle") ?? document.actor?.getFlag(MODULE, "walkCycle");
     const video = /\.(webm|mp4|m4v|ogv)(\?|$)/i.test(document.texture.src ?? "");
-    // Nor does a token that wears a form (flag formHome, ars-shapes.mjs): its picture is the form's, and the
+    // Nor does a token that wears a form (flag formHome, vb-shapes.mjs): its picture is the form's, and the
     // portrait is the shape it left (0.63.2, his report 2026-12-01: Lucian, an eagle on his sheet, dragged onto
     // a vista "LOOKS LIKE A ... MAN").
     const formed = !!document.flags?.[MODULE]?.formHome;
@@ -2967,7 +2967,7 @@ class ArsVistaManager extends foundry.canvas.SceneManager {
       if ( (counted > 0) && (seconds > 0) ) operation.animation.movementSpeed = counted / seconds;
     }
 
-    // A token in flight (ars-fly.mjs) moves only in the air and in its own fall, and meets no stair or
+    // A token in flight (vb-fly.mjs) moves only in the air and in its own fall, and meets no stair or
     // level change on the way.
     if ( isFlying(document) ) {
       return flightMoveAllowed(document) ? undefined : false;
@@ -3581,11 +3581,12 @@ class StormSkyShader extends foundry.canvas.rendering.shaders.PrimaryBaseSampler
 /* -------------------------------------------- */
 
 /**
- * The vista fog (0.58.0), drawn over the whole canvas: EmberRegionVisibilityFilter's
- * unexplored look (ars-shaders.mjs, the Novi Orbis fog) on a vista's columns. The
+ * The vista fog (0.58.0), drawn over the whole canvas: the Novi Orbis unexplored look on a
+ * vista's columns. In foundry-vistabuilder the mist and the way the fog is put together are
+ * EmberRegionVisibilityFilter's (vb-shaders.mjs); the public build swaps both blocks for
+ * its own (module/patches/fog-mist.glsl and fog-look.glsl in the public repo). The
  * parchment and grunge tile in canvas px; the vignette darkens toward the canvas
- * edges; the mist (the same fnoise, fbm and mist, at the Novi Orbis density of 80
- * across 16383 px) lives in the soft band at the edge of the revealed ground. revealed
+ * edges; the mist (at the Novi Orbis density of 80 across 16383 px) lives in the soft band at the edge of the revealed ground. revealed
  * comes from the reveal strip, one texel per 8 canvas px.
  */
 class VistaFogShader extends foundry.canvas.rendering.shaders.PrimaryBaseSamplerShader {
@@ -3673,20 +3674,25 @@ class VistaFogShader extends foundry.canvas.rendering.shaders.PrimaryBaseSampler
       return vec3((mix(slow, fast, 0.5) * 1.7) - 0.25);
     }
 
+    // The fog's look. Our own, written for the public module (2026-12-01) from what the fog has to do: lay the
+    // fog's picture over the ground not yet seen, darker toward the canvas's corners, dirtied by the grunge
+    // picture, and let the mist eat at the soft edge where seen ground meets unseen.
     vec4 _main() {
       vec2 px = vMeshUvs * canvasSize;
-      float revealed = texture2D(revealTex, vec2(vMeshUvs.x, 0.5)).r;
-      vec3 fog = (animateFog > 0.5) ? (mix(mist((px / 16383.0) * 80.0), vec3(revealed), 0.60) * revealed) : vec3(0.0);
-      vec4 fogColor = texture2D(seamlessTex, px / seamlessSize);
-      fogColor.rgb *= fogTint;
-      float dist = distance((vMeshUvs * 2.0) - 1.0, vec2(0.0));
-      fogColor.rgb = mix(fogColor.rgb, fogColor.rgb * vignetteColor, smoothstep(0.5, 2.25, dist));
-      vec4 grunge = texture2D(grungeTex, px / grungeSize);
-      fogColor.rgb = mix(fogColor.rgb, fogColor.rgb * grunge.rgb, grungePower);
-      float a = (animateFog > 0.5) ? (1.0 - mix(revealed, fog.r, min(1.0 - revealed, revealed) * 2.0))
-                                   : (1.0 - revealed);
-      a = clamp(a, 0.0, 1.0) * alpha;
-      return vec4(fogColor.rgb * a, a);
+      float seen = texture2D(revealTex, vec2(vMeshUvs.x, 0.5)).r;
+
+      vec3 cloth = texture2D(seamlessTex, px / seamlessSize).rgb * fogTint;
+      float corner = smoothstep(0.6, 1.5, length((vMeshUvs - 0.5) * 2.0));
+      cloth *= mix(vec3(1.0), vignetteColor, corner);
+      cloth *= mix(vec3(1.0), texture2D(grungeTex, px / grungeSize).rgb, grungePower);
+
+      float cover = 1.0 - seen;
+      if ( animateFog > 0.5 ) {
+        float edge = 4.0 * seen * (1.0 - seen);
+        cover += edge * (0.5 - mist(px / 205.0).r) * 0.9;
+      }
+      cover = clamp(cover, 0.0, 1.0) * alpha;
+      return vec4(cloth * cover, cover);
     }
   `;
 
@@ -4447,7 +4453,7 @@ Hooks.once("init", () => {
       return true;
     }
   });
-  // Flying mode (ars-fly.mjs), his order 2026-11-15: "The user selects a token, and presses Q (shift-q)".
+  // Flying mode (vb-fly.mjs), his order 2026-11-15: "The user selects a token, and presses Q (shift-q)".
   // Off a vista, or with no flyer controlled, the false return hands the key back to core.
   game.keybindings.register(MODULE, "fly", {
     name: "Take off or land (vista flyers)",

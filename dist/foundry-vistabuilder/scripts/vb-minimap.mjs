@@ -1,5 +1,5 @@
 /**
- * ars-minimap: a small map of the whole scene in the bottom left of the screen, with the view
+ * vb-minimap: a small map of the whole scene in the bottom left of the screen, with the view
  * drawn on it as a box. Our own code. His ask 2026-11-29: "mayapan minimap in the bottom left.
  * clickable, dragable etc...".
  *
@@ -7,7 +7,7 @@
  *   width: 300    // the minimap's width on the screen, in pixels (default 300); its height follows the scene
  * }
  * The flag is in the vistabuilder-fx namespace for the same reason tiltShift's is: any flag under
- * foundry-vistabuilder makes the scene a vista (ars-vistas.mjs, managedScenes).
+ * foundry-vistabuilder makes the scene a vista (vistabuilder.mjs, managedScenes).
  *
  * The picture is the scene itself: once the canvas is ready, the primary group (background, tiles) is
  * drawn once into a texture 1024 px wide and that becomes the minimap's image, so whatever the scene's
@@ -129,7 +129,7 @@ function build(cfg) {
   const height = Math.round(d.sceneHeight * scale);
 
   panel = document.createElement("div");
-  panel.id = "ars-minimap";
+  panel.id = "vb-minimap";
   panel.style.cssText = `position:relative; width:${width}px; height:${height}px; margin:0 0 6px 0; flex:none;
     border:1px solid #6b5a3e; border-radius:4px; overflow:hidden; background:#1b1b1b; cursor:crosshair;
     box-shadow:0 0 8px rgba(0,0,0,.6); pointer-events:all; user-select:none;`;
@@ -200,7 +200,7 @@ function build(cfg) {
     if ( img && url ) {
       img.src = url;
     }
-  }).catch(e => console.warn("ars-minimap: picture failed, the thumb stays", e));
+  }).catch(e => console.warn("vb-minimap: picture failed, the thumb stays", e));
 }
 
 /** Put the minimap up when the viewed scene carries the flag; take it down when it does not. */

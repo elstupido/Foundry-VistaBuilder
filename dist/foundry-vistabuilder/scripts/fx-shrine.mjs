@@ -8,7 +8,7 @@
  * its header and is put on a scene through flags["vistabuilder-fx"]: a geometry shader as a "meshes"
  * entry, a sampler shader as a "sprites" entry (the vista sprite's name).
  */
-import { ARS_SHADERS, BaseGeometryShader } from "./ars-shaders.mjs";
+import { ARS_SHADERS, BaseGeometryShader } from "./vb-shaders.mjs";
 
 /**
  * ShrineSmokeSamplerShader — registered in ARS_SHADERS as "shrine_smoke".
@@ -19,7 +19,7 @@ import { ARS_SHADERS, BaseGeometryShader } from "./ars-shaders.mjs";
  * billow and rise continuously without detaching from their physical origins or
  * blurring the painter's brushwork.
  *
- * Paste beside the other sampler shaders in ars-shaders.mjs and register:
+ * Paste beside the other sampler shaders in vb-shaders.mjs and register:
  *   shrine_smoke: ShrineSmokeSamplerShader
  *
  * Atlas safety: reads the sprite's frame inside its KTX2 atlas page each frame
@@ -247,7 +247,7 @@ class ShrineSmokeSamplerShader extends foundry.canvas.rendering.shaders.PrimaryB
  * shadows and creates depth in the humid morning air without ever blowing out
  * the bright pale limestone shrine to flat white.
  *
- * Paste beside the other geometry shaders in ars-shaders.mjs and register:
+ * Paste beside the other geometry shaders in vb-shaders.mjs and register:
  *   sun_shafts: SunShaftsGeometryShader
  *
  * GPU cost: 0 loops, 0 noise octaves — pure analytic sum of 5 incommensurate
@@ -366,7 +366,7 @@ class SunShaftsGeometryShader extends BaseGeometryShader {
  * Designed for ADD or SCREEN blending over a tight polygon sitting just in
  * front of occ-burn-near (-3.26, behind smoke -3.21) and occ-burn-far (-9.95).
  *
- * Paste beside the other geometry shaders in ars-shaders.mjs and register:
+ * Paste beside the other geometry shaders in vb-shaders.mjs and register:
  *   ember_bed: EmberBedGeometryShader
  *
  * GPU cost: 1 small 2-octave value-noise lookup for coal pockets + a fixed
@@ -534,7 +534,7 @@ class EmberBedGeometryShader extends BaseGeometryShader {
  * clamps safely to the sprite's KTX2 frame, and premultiplies straight-alpha
  * pages (npm > 0.5) so leaf edges never acquire a pale rim.
  *
- * Paste beside the other sampler shaders in ars-shaders.mjs and register:
+ * Paste beside the other sampler shaders in vb-shaders.mjs and register:
  *   foliage_sway: VistaFoliageSwaySamplerShader
  *
  * Anchor modes (uniform `mode`):
@@ -731,7 +731,7 @@ class VistaFoliageSwaySamplerShader extends foundry.canvas.rendering.shaders.Pri
  * Designed for NORMAL (premultiplied alpha) blending so mist softly lowers
  * contrast in the deep jungle shadows instead of glowing neon.
  *
- * Paste beside the other geometry shaders in ars-shaders.mjs and register:
+ * Paste beside the other geometry shaders in vb-shaders.mjs and register:
  *   jungle_mist: JungleMistGeometryShader
  *
  * GPU cost: 2 value-noise lookups (2 octaves, or 1 octave when detail = 0),
@@ -872,7 +872,7 @@ class JungleMistGeometryShader extends BaseGeometryShader {
  * Mount directly on the "sky" sprite so the effect drifts in lockstep with
  * sky's parallax (drift: 0.35).
  *
- * Paste beside the other sampler shaders in ars-shaders.mjs and register:
+ * Paste beside the other sampler shaders in vb-shaders.mjs and register:
  *   sky_drift: VistaSkyDriftSamplerShader
  *
  * Atlas safety: clamps displaced UVs inside a half-texel-inset clampFrame so
@@ -1043,7 +1043,7 @@ class VistaSkyDriftSamplerShader extends foundry.canvas.rendering.shaders.Primar
  * vec4(shadowColor * a, a) yields dstRGB * mix(1.0, shadowColor, a), leaving
  * zero-alpha regions 100% untouched.
  *
- * Paste beside the other geometry shaders in ars-shaders.mjs and register:
+ * Paste beside the other geometry shaders in vb-shaders.mjs and register:
  *   canopy_dapple: CanopyDappleGeometryShader
  *
  * GPU cost: 2 value-noise lookups (2 octaves, or 1 when detail = 0), 0 loops.
@@ -1167,7 +1167,7 @@ class CanopyDappleGeometryShader extends BaseGeometryShader {
  * frame into one shared atmosphere — while cutting cleanly to 0.0 before the
  * token walking band (rows 1440..2030) so player tokens stay 100% crisp.
  *
- * Paste beside the other geometry shaders in ars-shaders.mjs and register:
+ * Paste beside the other geometry shaders in vb-shaders.mjs and register:
  *   morning_grade: MorningGradeGeometryShader
  *
  * GPU cost: 0 loops, 0 noise octaves — pure smooth radial distance + 1 slow

@@ -1,5 +1,5 @@
 /**
- * ars-fly: flying mode on a vista.
+ * vb-fly: flying mode on a vista.
  * Our own code. His order 2026-11-15: "now I want to add 'flying mode' and animations to the bird forms for both
  * lucian and Xam. The user selects a token, and presses Q (shift-q), if they have a flying form, their
  * transformation animation should play, then their take-off-to flying animation should transition them into a
@@ -12,7 +12,7 @@
  *
  * Who can fly: an actor with flag foundry-vistabuilder.fly =
  *   { form: "eagle" | null, takeoff: "<clip>", loop: "<clip>", land: "<clip>", pad: 1.5 }
- * form is the shape that flies, a key of the actor's forms (ars-shapes.mjs), or null when the actor's own shape
+ * form is the shape that flies, a key of the actor's forms (vb-shapes.mjs), or null when the actor's own shape
  * flies (Xam is the toucan). The three clips are VP9-alpha webms in one square frame: the token's picture's
  * square made pad times bigger about the same centre. takeoff runs from the standing picture to the flying
  * pose, loop starts and ends on the flying pose, land runs from the flying pose to the standing picture; the
@@ -26,18 +26,18 @@
  * ground is the token's y when it took off (a flat band has no other ground line). While the flag is set the
  * vista keeps the token's depth and lets its y run from its ground line up to the top of the scene
  * (ArsVistaManager#flightPosition); the depth still sets its size and what it draws behind. The ground is the
- * first floor under the token (ars-floors.mjs), so a flyer goes down through a hole in a floor and lands on the
+ * first floor under the token (vb-floors.mjs), so a flyer goes down through a hole in a floor and lands on the
  * floor below it.
  *
  * The flag is written by the client that pressed the key; every client's updateToken hook shows the state on
  * its own copy of the token, and a token drawn later (a reload, a scene change) is shown in the state it has.
  */
 
-import { change as changeShape, clipFile, clipSeconds, clipTexture, fitClip, formOf } from "./ars-shapes.mjs";
+import { change as changeShape, clipFile, clipSeconds, clipTexture, fitClip, formOf } from "./vb-shapes.mjs";
 
 const MODULE = "foundry-vistabuilder";
 
-/** How long after the last moving frame the flying clip stops, in milliseconds (as ars-walk.mjs). */
+/** How long after the last moving frame the flying clip stops, in milliseconds (as vb-walk.mjs). */
 const IDLE_MS = 180;
 
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -154,7 +154,7 @@ async function takeOff(doc, vista) {
 /**
  * Drop a token straight down to the ground under it (ArsVistaManager#groundPosition): the first floor under
  * its feet, which is another level's when it is over a hole in its own. A flyer's landing and a walker's step
- * over a hole are this one fall, and it lasts one loop of the token's animation (ars-walk.mjs, the "fall"
+ * over a hole are this one fall, and it lasts one loop of the token's animation (vb-walk.mjs, the "fall"
  * movement action). Nothing happens to a token already standing on that ground.
  */
 export async function fall(doc, vista, ground) {
@@ -200,7 +200,7 @@ const runs = new Map();
  * picture's own anchor carried into the bigger frame: a vista hangs a token by its feet (the portrait's anchor,
  * 0.5 across and 1 down unless flag portrait says otherwise), and the feet of the picture inside a frame pad
  * times its size are (anchor - 0.5) / pad from the frame's middle. Worked out from the document every time,
- * never from what the mesh has (ars-shapes.mjs padMesh, 0.59.1).
+ * never from what the mesh has (vb-shapes.mjs padMesh, 0.59.1).
  */
 function fit(token) {
   const h = held.get(token);
@@ -213,7 +213,7 @@ function fit(token) {
  * The flight clip back on a mesh that has gone back to the token's own picture. After a shape change the
  * token's new picture finishes loading a moment after the take-off has begun, and Foundry then puts that
  * picture on the mesh: the take-off clip was gone and the standing eagle hung by the clip's anchor, below the
- * ground (the Lucian test, 2026-11-15). An action clip (ars-action.mjs) is left alone; when it gives the mesh
+ * ground (the Lucian test, 2026-11-15). An action clip (vb-action.mjs) is left alone; when it gives the mesh
  * back the token's picture, the flight clip returns.
  */
 function wear(token) {
@@ -328,7 +328,7 @@ function beat(video) {
   }
 }
 
-/** The flying clip of a token in the air, once it is on its mesh: ars-walk.mjs paces a move by its length. */
+/** The flying clip of a token in the air, once it is on its mesh: vb-walk.mjs paces a move by its length. */
 export function flightVideo(token) {
   if ( flightOf(token.document)?.state !== "air" ) {
     return null;

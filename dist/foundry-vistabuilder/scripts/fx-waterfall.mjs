@@ -7,10 +7,10 @@
  * last, painted_roil, which is ours (it says so); this file imports the bases and adds the names to ARS_SHADERS.
  *
  * Geometry shaders go on a scene through flags["vistabuilder-fx"].meshes, sampler shaders on a vista layer through
- * flags["vistabuilder-fx"].sprites (ars-vistas.mjs #mountSpriteShader).
+ * flags["vistabuilder-fx"].sprites (vistabuilder.mjs #mountSpriteShader).
  */
 
-import { ARS_SHADERS, BaseGeometryShader } from "./ars-shaders.mjs";
+import { ARS_SHADERS, BaseGeometryShader } from "./vb-shaders.mjs";
 
 /* -------------------------------------------- */
 
@@ -52,7 +52,7 @@ import { ARS_SHADERS, BaseGeometryShader } from "./ars-shaders.mjs";
  *   edgeFeatherBottom (0.08)              Soft bottom fade height in mesh UV fraction.
  *   quality           (1.0)               1.0 = 2-octave detail per layer; 0.0 = 1-octave laptop mode.
  *
- * Paste into ars-shaders.mjs and register in ARS_SHADERS:
+ * Paste into vb-shaders.mjs and register in ARS_SHADERS:
  *   waterfall_flow: WaterfallFlowGeometryShader,
  */
 class WaterfallFlowGeometryShader extends BaseGeometryShader {
@@ -227,7 +227,7 @@ class WaterfallFlowGeometryShader extends BaseGeometryShader {
  *   rippleColor     ([0.66, 0.89, 0.93]) Pale turquoise highlight for water surface ripples (RGB 0..1).
  *   quality         (1.0)               1.0 = 2-octave billows; 0.0 = 1-octave laptop mode.
  *
- * Paste into ars-shaders.mjs and register in ARS_SHADERS:
+ * Paste into vb-shaders.mjs and register in ARS_SHADERS:
  *   waterfall_impact: WaterfallImpactGeometryShader,
  */
 class WaterfallImpactGeometryShader extends BaseGeometryShader {
@@ -419,7 +419,7 @@ class WaterfallImpactGeometryShader extends BaseGeometryShader {
  *   edgeFeather     ([0.08, 0.07])      Soft horizontal and vertical polygon edge feather (mesh UV).
  *   quality         (1.0)               1.0 = 2-octave mist; 0.0 = 1-octave laptop mode.
  *
- * Paste into ars-shaders.mjs and register in ARS_SHADERS:
+ * Paste into vb-shaders.mjs and register in ARS_SHADERS:
  *   shaft_atmosphere: ShaftAtmosphereGeometryShader,
  */
 class ShaftAtmosphereGeometryShader extends BaseGeometryShader {
@@ -588,7 +588,7 @@ class ShaftAtmosphereGeometryShader extends BaseGeometryShader {
  *   waterCohesion     (0.0)               Optional subtle cool veil below waterline (0.0 leaves approved grade exact).
  *   waterTint         ([0.08, 0.22, 0.28]) Tint for optional waterCohesion veil (RGB 0..1).
  *
- * Paste into ars-shaders.mjs and register in ARS_SHADERS:
+ * Paste into vb-shaders.mjs and register in ARS_SHADERS:
  *   vista_finish: VistaFinishGeometryShader,
  */
 class VistaFinishGeometryShader extends BaseGeometryShader {
@@ -700,7 +700,7 @@ class VistaFinishGeometryShader extends BaseGeometryShader {
  *   textureFrame    (auto, [1,1,0,0])   Atlas UV transform populated in _preRender.
  *   clampFrame      (auto, [0,0,1,1])   Atlas UV clamp bounds populated in _preRender.
  *
- * Paste into ars-shaders.mjs and register in ARS_SHADERS:
+ * Paste into vb-shaders.mjs and register in ARS_SHADERS:
  *   plume_churn: PlumeChurnSamplerShader,
  */
 class PlumeChurnSamplerShader extends foundry.canvas.rendering.shaders.PrimaryBaseSamplerShader {
@@ -900,7 +900,7 @@ class PlumeChurnSamplerShader extends foundry.canvas.rendering.shaders.PrimaryBa
  *   textureFrame     (auto, [1,1,0,0])   Atlas UV transform populated in _preRender.
  *   clampFrame       (auto, [0,0,1,1])   Atlas UV clamp bounds populated in _preRender.
  *
- * Paste into ars-shaders.mjs and register in ARS_SHADERS:
+ * Paste into vb-shaders.mjs and register in ARS_SHADERS:
  *   halocline_drift: HaloclineDriftSamplerShader,
  */
 class HaloclineDriftSamplerShader extends foundry.canvas.rendering.shaders.PrimaryBaseSamplerShader {
@@ -1061,7 +1061,7 @@ class HaloclineDriftSamplerShader extends foundry.canvas.rendering.shaders.Prima
  *   textureFrame  (auto, [1,1,0,0])   Atlas UV transform populated in _preRender.
  *   clampFrame    (auto, [0,0,1,1])   Atlas UV clamp bounds populated in _preRender.
  *
- * Paste into ars-shaders.mjs and register in ARS_SHADERS:
+ * Paste into vb-shaders.mjs and register in ARS_SHADERS:
  *   foliage_sway: FoliageSwaySamplerShader,
  */
 class FoliageSwaySamplerShader extends foundry.canvas.rendering.shaders.PrimaryBaseSamplerShader {

@@ -1,15 +1,15 @@
 /**
- * ars-action: a token plays one action clip once, for everyone watching.
+ * vb-action: a token plays one action clip once, for everyone watching.
  * Our own code. His order 2026-11-01: "one shot from a foundry macro."
  *
- * The token's texture stays its walk webm (ars-walk.mjs). Its action clips are listed in
+ * The token's texture stays its walk webm (vb-walk.mjs). Its action clips are listed in
  * flag foundry-vistabuilder.actions, on the token or its actor: { laugh: "<path>", dance: "<path>" }.
  * Each clip is a VP9-alpha webm that starts and ends on the walk's frame 1.
  *
  * Playing is a token update: playAction() writes flag foundry-vistabuilder.play = { name, at } and
  * every client's updateToken hook sees the change, so every client plays the clip on its
  * own copy of the token. The clip replaces the picture on the token's mesh only; token.texture
- * (the walk, which ars-walk reads) is left alone. When the clip ends the mesh gets the walk
+ * (the walk, which vb-walk reads) is left alone. When the clip ends the mesh gets the walk
  * back, held on frame 1.
  *
  * The clips are 3 to 19 MB, so each client downloads them whole when the token is drawn, not at

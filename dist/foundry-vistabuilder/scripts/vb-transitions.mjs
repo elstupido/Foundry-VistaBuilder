@@ -1,5 +1,5 @@
 /**
- * ars-transitions: scene transition wipes. Five in the style of the Star
+ * vb-transitions: scene transition wipes. Five in the style of the Star
  * Wars films, plus two ink wipes (bleed and burn) that suit parchment.
  * Our own code, not harvested from Ember.
  *

@@ -1,15 +1,15 @@
 /**
- * ars-clips — a token's one-shot and looping clips: a clip file fetched whole, its length, its video texture,
+ * vb-clips — a token's one-shot and looping clips: a clip file fetched whole, its length, its video texture,
  * and the fit of a clip's bigger frame onto a token so the figure inside lands on the token's own picture.
  *
- * Our own code. These four were written in ars-shapes.mjs (the shape change, 2026-11-08 onward) and are used by
- * ars-fly.mjs as well; they stand alone here since 0.63.1 so that flying does not need the shapes file.
+ * Our own code. These four were written in vb-shapes.mjs (the shape change, 2026-11-08 onward) and are used by
+ * vb-fly.mjs as well; they stand alone here since 0.63.1 so that flying does not need the shapes file.
  */
 
 const MODULE = "foundry-vistabuilder";
 
 /** Clip files fetched whole into memory once per client: path -> Promise of a blob URL. Foundry serves
- * files no-store and players come through Cloudflare, so a streamed clip stalls (ars-action.mjs). */
+ * files no-store and players come through Cloudflare, so a streamed clip stalls (vb-action.mjs). */
 const files = new Map();
 
 export function clipFile(path) {
@@ -44,7 +44,7 @@ export async function clipSeconds(path) {
 /**
  * A clip whose frame is the token picture's square made pad times bigger about the same centre, put on the
  * token's mesh so the picture inside the frame lands exactly on the token's own picture (used here and by
- * ars-fly.mjs). Three things follow from the frame being bigger than the picture (0.60.3, his report
+ * vb-fly.mjs). Three things follow from the frame being bigger than the picture (0.60.3, his report
  * 2026-11-15 on Lucian's eagle-to-man: "the final frames before he takes on the idle token, he grows large and
  * then pops back small"; the clip file itself holds the man at the idle picture's size and place for its last
  * 14 frames):
@@ -83,12 +83,12 @@ export function fitClip(token, texture, pad) {
 /**
  * Each clip as a paused video texture decoded to frame 1, made when the token is drawn and not at the
  * click: made at the click, the first change on a token started late (2026-11-08 test: the sheet's clip
- * at 1.73 s, the token still showing the man), as ars-action.mjs found before 0.48.1. One per clip per
+ * at 1.73 s, the token still showing the man), as vb-action.mjs found before 0.48.1. One per clip per
  * client, kept for the session across redraws.
  */
 const textures = new Map();
 
-/** loop: the clip plays round and round (the flying clip of ars-fly.mjs), kept apart from a one-shot of the same file. */
+/** loop: the clip plays round and round (the flying clip of vb-fly.mjs), kept apart from a one-shot of the same file. */
 export function clipTexture(path, loop = false) {
   const key = loop ? `loop:${path}` : path;
   // A redraw that destroys the old mesh may take its texture with it: then make the clip again.
